@@ -1,0 +1,6 @@
+# Read-only documentation services. Do not send secrets or sensitive data.
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+
+[mcp_servers.nuxt-ui]
+url = "https://ui.nuxt.com/mcp"

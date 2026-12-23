@@ -1,0 +1,3 @@
+# Preserve upstream and CSV CRLF in the working tree; store normalized text in Git.
+.agents/skills/playwright-cli/LICENSE text eol=crlf
+docs/dependency-licenses.csv text eol=crlf

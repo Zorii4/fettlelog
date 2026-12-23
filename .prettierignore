@@ -1,0 +1,12 @@
+.agents/
+.codex/
+docs/
+LICENSE
+pnpm-lock.yaml
+**/.nuxt/
+**/.output/
+**/dist/
+node_modules/
+playwright-report/
+test-results/
+AGENTS.md

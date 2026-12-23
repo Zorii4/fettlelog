@@ -1,0 +1,35 @@
+# Dependencies and generated output
+node_modules/
+.nuxt/
+.output/
+.pnpm-store/
+dist/
+coverage/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local logs and editor/OS files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+playwright-report/
+test-results/
+
+# Nuxt generates a symlink as well as directories
+/apps/web/dist
+
+# Playwright CLI artifacts and browser state
+.playwright-cli/
+.playwright/
+playwright/.auth/
+playwright-state/
+.auth/
+auth.json
+storage-state*.json
