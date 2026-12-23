@@ -6,7 +6,9 @@ permissions:
   contents: read
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # Keep Chromium sandbox enabled; ubuntu-latest had no usable sandbox.
+    # Ubuntu 22.04 runner is supported until April 2027 and must be migrated before then.
+    runs-on: ubuntu-22.04
     services:
       postgres:
         image: postgres:18
