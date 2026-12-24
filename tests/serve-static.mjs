@@ -26,6 +26,12 @@ createServer(async (request, response) => {
       })
       .end(content);
   } catch {
-    response.writeHead(404).end();
+    const pathname = new URL(request.url, "http://localhost").pathname;
+    if (pathname.startsWith("/api/") || extname(pathname)) {
+      response.writeHead(404).end();
+      return;
+    }
+    const fallback = await readFile(resolve(root, "index.html"));
+    response.writeHead(200, { "content-type": "text/html" }).end(fallback);
   }
 }).listen(4173, "127.0.0.1");

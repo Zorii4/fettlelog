@@ -1,0 +1,54 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+:root {
+  --canvas: #f4f5f7;
+  --surface: #fff;
+  --sidebar: #f9fafb;
+  --border: #dde1e7;
+  --text: #202631;
+  --muted: #697180;
+  --accent: #4658ca;
+  --accent-soft: #e9ecfc;
+  --priority-critical: #b42318;
+  --priority-high: #a34312;
+  --priority-medium: #805b12;
+  --priority-low: #697180;
+  --state-success: #16713d;
+  --state-warning: #805b12;
+  --state-error: #b42318;
+  --state-info: #3157a5;
+  --ui-text-inverted: #fff;
+  --ui-primary: var(--accent);
+  --ui-bg: var(--surface);
+  --ui-text: var(--text);
+}
+.dark {
+  --canvas: #12151b;
+  --surface: #1b2028;
+  --sidebar: #171b22;
+  --border: #323946;
+  --text: #e9ecf3;
+  --muted: #a0a9b8;
+  --accent: #a7b0ff;
+  --accent-soft: #2c3453;
+  --priority-critical: #fda29b;
+  --priority-high: #fdba8c;
+  --priority-medium: #f8d477;
+  --priority-low: #a0a9b8;
+  --state-success: #8bd5a7;
+  --state-warning: #f8d477;
+  --state-error: #fda29b;
+  --state-info: #a7b0ff;
+  --ui-text-inverted: #171b22;
+}
+body {
+  font-family: "Inter Variable", sans-serif;
+  background: var(--canvas);
+  color: var(--text);
+  font-size: 14px;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
