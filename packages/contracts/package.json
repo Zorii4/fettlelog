@@ -13,5 +13,8 @@
       "types": "./src/index.ts",
       "import": "./dist/index.js"
     }
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }

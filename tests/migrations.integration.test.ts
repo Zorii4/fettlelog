@@ -1,0 +1,149 @@
+import { createHash, randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { Client } from "pg";
+import { expect, it } from "vitest";
+import { migrate } from "../apps/api/src/database/migrate.js";
+import { withTestDatabase } from "./helpers/test-database.js";
+
+const firstPath = new URL(
+  "../apps/api/migrations/0001_foundation.sql",
+  import.meta.url,
+);
+
+async function withPreviousSchema(
+  url: string,
+  run: (client: Client, schemaUrl: string) => Promise<void>,
+) {
+  const admin = new Client({ connectionString: url });
+  await admin.connect();
+  const schema = `c1_test_${randomUUID().replaceAll("-", "")}`;
+  try {
+    await admin.query(`CREATE SCHEMA "${schema}"`);
+    const scoped = new URL(url);
+    scoped.searchParams.set("options", `-c search_path=${schema}`);
+    const client = new Client({ connectionString: scoped.toString() });
+    await client.connect();
+    try {
+      const sql = await readFile(firstPath, "utf8");
+      await client.query(sql);
+      await client.query(
+        "CREATE TABLE schema_migrations (name text PRIMARY KEY, checksum text NOT NULL)",
+      );
+      await client.query("INSERT INTO schema_migrations VALUES ($1, $2)", [
+        "0001_foundation.sql",
+        createHash("sha256").update(sql).digest("hex"),
+      ]);
+      await run(client, scoped.toString());
+    } finally {
+      await client.end();
+    }
+  } finally {
+    await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+    await admin.end();
+  }
+}
+
+it("upgrades a populated previous schema and preserves values and relationships", async () => {
+  await withTestDatabase(process.env, (url) =>
+    withPreviousSchema(url, async (client, scopedUrl) => {
+      const workspace = randomUUID(),
+        product = randomUUID(),
+        source = randomUUID();
+      await client.query(
+        "INSERT INTO owners (password_hash) VALUES ('fixture-hash')",
+      );
+      await client.query("INSERT INTO workspaces (id) VALUES ($1)", [
+        workspace,
+      ]);
+      await client.query(
+        "INSERT INTO products (id, workspace_id, name) VALUES ($1, $2, 'Fixture')",
+        [product, workspace],
+      );
+      await client.query(
+        "INSERT INTO data_sources (id, workspace_id, name) VALUES ($1, $2, 'Source')",
+        [source, workspace],
+      );
+      await client.query(
+        "INSERT INTO product_listings (workspace_id, product_id, source_id, external_id) VALUES ($1, $2, $3, '001')",
+        [workspace, product, source],
+      );
+      await migrate(scopedUrl);
+      const rows = await client.query(
+        "SELECT p.name, l.external_id, s.name AS source, o.password_hash FROM product_listings l JOIN products p ON (p.workspace_id, p.id) = (l.workspace_id, l.product_id) JOIN data_sources s ON (s.workspace_id, s.id) = (l.workspace_id, l.source_id) CROSS JOIN owners o",
+      );
+      expect(rows.rows).toEqual([
+        {
+          name: "Fixture",
+          external_id: "001",
+          source: "Source",
+          password_hash: "fixture-hash",
+        },
+      ]);
+      expect(
+        (await client.query("SELECT name FROM schema_migrations ORDER BY name"))
+          .rows,
+      ).toEqual([
+        { name: "0001_foundation.sql" },
+        { name: "0002_required_values.sql" },
+        { name: "0003_single_owner.sql" },
+      ]);
+    }),
+  );
+});
+
+it("rolls back a failed upgrade and leaves the journal and existing data intact", async () => {
+  await withTestDatabase(process.env, (url) =>
+    withPreviousSchema(url, async (client, scopedUrl) => {
+      const workspace = randomUUID();
+      await client.query("INSERT INTO workspaces (id) VALUES ($1)", [
+        workspace,
+      ]);
+      await client.query(
+        "INSERT INTO products (workspace_id, name) VALUES ($1, '')",
+        [workspace],
+      );
+      await expect(migrate(scopedUrl)).rejects.toMatchObject({ code: "23514" });
+      expect(
+        (await client.query("SELECT name FROM schema_migrations ORDER BY name"))
+          .rows,
+      ).toEqual([{ name: "0001_foundation.sql" }]);
+      expect((await client.query("SELECT name FROM products")).rows).toEqual([
+        { name: "" },
+      ]);
+      expect(
+        (
+          await client.query(
+            "SELECT conname FROM pg_constraint WHERE conrelid = 'products'::regclass AND conname = 'products_name_nonempty'",
+          )
+        ).rowCount,
+      ).toBe(0);
+      expect(
+        (
+          await client.query(
+            "SELECT conname FROM pg_constraint WHERE conrelid = 'owners'::regclass AND conname = 'owners_password_hash_nonempty'",
+          )
+        ).rowCount,
+      ).toBe(0);
+    }),
+  );
+});
+
+it("rejects a journal entry whose migration is missing from the distribution", async () => {
+  await withTestDatabase(process.env, (url) =>
+    withPreviousSchema(url, async (client, scopedUrl) => {
+      await client.query(
+        "INSERT INTO schema_migrations VALUES ('9999_missing.sql', 'fixture')",
+      );
+      await expect(migrate(scopedUrl)).rejects.toThrow(
+        "Applied migration missing: 9999_missing.sql",
+      );
+      expect(
+        (await client.query("SELECT name FROM schema_migrations ORDER BY name"))
+          .rows,
+      ).toEqual([
+        { name: "0001_foundation.sql" },
+        { name: "9999_missing.sql" },
+      ]);
+    }),
+  );
+});
