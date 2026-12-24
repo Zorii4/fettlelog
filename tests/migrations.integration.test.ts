@@ -86,6 +86,7 @@ it("upgrades a populated previous schema and preserves values and relationships"
         { name: "0001_foundation.sql" },
         { name: "0002_required_values.sql" },
         { name: "0003_single_owner.sql" },
+        { name: "0004_workspace_isolation.sql" },
       ]);
     }),
   );

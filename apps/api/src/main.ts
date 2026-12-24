@@ -13,7 +13,7 @@ class AppModule {
     return {
       module: AppModule,
       providers: [
-        { provide: DATABASE, useValue: database.db },
+        { provide: DATABASE, useValue: database },
         {
           provide: "DATABASE_SHUTDOWN",
           useValue: { onApplicationShutdown: () => database.close() },

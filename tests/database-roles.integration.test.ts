@@ -16,6 +16,8 @@ it("accepts the limited runtime role and rejects ownership, broad access and jou
     const direct = `c1_direct_${suffix}`;
     const ownerRole = `c1_owner_${suffix}`;
     const roles = [runtime, broad, direct, ownerRole];
+    const maintenance = `c1_maintenance_${suffix}`;
+    const bridge = `c1_bridge_${suffix}`;
     try {
       await admin.query(`CREATE SCHEMA "${schema}"`);
       const scoped = new URL(url);
@@ -36,6 +38,11 @@ it("accepts the limited runtime role and rejects ownership, broad access and jou
       await admin.query(
         `ALTER TABLE "${schema}".products OWNER TO "${ownerRole}"`,
       );
+      await admin.query(`CREATE ROLE "${maintenance}"`);
+      await admin.query(`CREATE ROLE "${bridge}"`);
+      await admin.query(
+        `GRANT TRUNCATE ON "${schema}".products, "${schema}".product_listings TO "${maintenance}"`,
+      );
       await admin.query(`GRANT pg_write_all_data TO "${broad}"`);
       await admin.query(
         `GRANT UPDATE ON "${schema}".schema_migrations TO "${direct}"`,
@@ -52,6 +59,66 @@ it("accepts the limited runtime role and rejects ownership, broad access and jou
       const journal = createDatabase(makeUrl(direct));
       try {
         await expect(permitted.verifyRuntimeRole()).resolves.toBeUndefined();
+        await admin.query(
+          `GRANT "${maintenance}" TO "${runtime}" WITH INHERIT FALSE, SET TRUE`,
+        );
+        const indirectPrivilege = await admin.query<{
+          direct: boolean;
+          can_set: boolean;
+        }>(
+          `SELECT has_table_privilege($1, $2, 'TRUNCATE') AS direct, pg_has_role($1, $3, 'SET') AS can_set`,
+          [runtime, `${schema}.products`, maintenance],
+        );
+        expect(indirectPrivilege.rows[0]).toEqual({
+          direct: false,
+          can_set: true,
+        });
+        await expect(permitted.verifyRuntimeRole()).rejects.toThrow(
+          "unprivileged runtime role",
+        );
+        await admin.query(`REVOKE "${maintenance}" FROM "${runtime}"`);
+        await admin.query(
+          `GRANT "${maintenance}" TO "${bridge}" WITH INHERIT FALSE, SET TRUE`,
+        );
+        await admin.query(
+          `GRANT "${bridge}" TO "${runtime}" WITH INHERIT FALSE, SET TRUE`,
+        );
+        await expect(permitted.verifyRuntimeRole()).rejects.toThrow(
+          "unprivileged runtime role",
+        );
+        await admin.query(`REVOKE "${bridge}" FROM "${runtime}"`);
+        await admin.query(`REVOKE "${maintenance}" FROM "${bridge}"`);
+        for (const privileged of [
+          "pg_execute_server_program",
+          "pg_read_server_files",
+          "pg_write_server_files",
+        ]) {
+          await admin.query(
+            `GRANT "${privileged}" TO "${runtime}" WITH INHERIT FALSE, SET TRUE`,
+          );
+          await expect(permitted.verifyRuntimeRole()).rejects.toThrow(
+            "unprivileged runtime role",
+          );
+          await admin.query(`REVOKE "${privileged}" FROM "${runtime}"`);
+        }
+        await admin.query(
+          `GRANT TRUNCATE ON "${schema}".products TO "${runtime}"`,
+        );
+        await expect(permitted.verifyRuntimeRole()).rejects.toThrow(
+          "unprivileged runtime role",
+        );
+        await admin.query(
+          `REVOKE TRUNCATE ON "${schema}".products FROM "${runtime}"`,
+        );
+        await admin.query(
+          `ALTER TABLE "${schema}".products DISABLE ROW LEVEL SECURITY`,
+        );
+        await expect(permitted.verifyRuntimeRole()).rejects.toThrow(
+          "unprivileged runtime role",
+        );
+        await admin.query(
+          `ALTER TABLE "${schema}".products ENABLE ROW LEVEL SECURITY`,
+        );
         for (const privilege of ["SELECT", "INSERT", "UPDATE", "REFERENCES"]) {
           await admin.query(
             `GRANT ${privilege} (checksum) ON "${schema}".schema_migrations TO "${runtime}"`,
@@ -96,6 +163,8 @@ it("accepts the limited runtime role and rejects ownership, broad access and jou
       await admin.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
       for (const role of roles)
         await admin.query(`DROP ROLE IF EXISTS "${role}"`);
+      await admin.query(`DROP ROLE IF EXISTS "${bridge}"`);
+      await admin.query(`DROP ROLE IF EXISTS "${maintenance}"`);
       await admin.end();
     }
   });
