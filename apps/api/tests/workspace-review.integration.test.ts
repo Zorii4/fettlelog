@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { Client, Pool } from "pg";
 import { expect, it } from "vitest";
@@ -7,6 +7,9 @@ import {
   type WorkspaceScope,
 } from "../src/database/database.js";
 import { migrate } from "../src/database/migrate.js";
+import { AuthService, passwordHash } from "../src/auth/auth.service.js";
+import { SecretStore } from "../src/security/secret-store.js";
+import { rotateSecrets } from "../src/security/rotate-key.js";
 import { withTestDatabase } from "../../../tests/helpers/test-database.js";
 
 it("rejects expired workspace access and enforces isolation on the same connection", async () => {
@@ -29,12 +32,22 @@ it("rejects expired workspace access and enforces isolation on the same connecti
       );
       await admin.query(`GRANT USAGE ON SCHEMA "${schema}" TO "${role}"`);
       await admin.query(
-        `GRANT SELECT, INSERT, UPDATE, DELETE ON "${schema}".workspaces, "${schema}".products, "${schema}".data_sources, "${schema}".product_listings TO "${role}"`,
+        `GRANT SELECT, INSERT, UPDATE, DELETE ON "${schema}".owners, "${schema}".sessions, "${schema}".workspaces, "${schema}".products, "${schema}".data_sources, "${schema}".product_listings, "${schema}".encrypted_secrets TO "${role}"`,
       );
       await admin.query(
         `INSERT INTO "${schema}".workspaces (id) VALUES ($1), ($2)`,
         [a, b],
       );
+      const owner = await admin.query<{ id: string }>(
+        `INSERT INTO "${schema}".owners (workspace_id, password_hash) VALUES ($1,$2) RETURNING id`,
+        [a, await passwordHash("synthetic-password")],
+      );
+      await expect(
+        admin.query(
+          `INSERT INTO "${schema}".sessions (token_hash,owner_id,workspace_id,csrf_hash,expires_at) VALUES ('invalid',$1,$2,'csrf',now() + interval '1 hour')`,
+          [owner.rows[0]!.id, b],
+        ),
+      ).rejects.toMatchObject({ code: "23503" });
       await admin.query(
         `INSERT INTO "${schema}".products (id, workspace_id, name) VALUES ($1,$2,'A'),($3,$4,'B')`,
         [pa, a, pb, b],
@@ -51,8 +64,53 @@ it("rejects expired workspace access and enforces isolation on the same connecti
       scoped.password = "synthetic_test_only";
       const db = createDatabase(scoped.toString(), { max: 1 });
       const pool = new Pool({ connectionString: scoped.toString(), max: 1 });
+      const previousUrl = process.env.DATABASE_URL;
+      process.env.DATABASE_URL = scoped.toString();
+      const auth = new AuthService();
+      if (previousUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = previousUrl;
       try {
         await db.verifyRuntimeRole();
+        const session = await auth.login("synthetic-password");
+        const context = await auth.authenticate(session.session);
+        expect(context.workspaceId).toBe(a);
+        await expect(
+          admin.query(
+            `UPDATE "${schema}".sessions SET workspace_id=$1 WHERE token_hash=$2`,
+            [b, context.sessionHash],
+          ),
+        ).rejects.toMatchObject({ code: "23503" });
+        const oldKey = randomBytes(32);
+        const newKey = randomBytes(32);
+        const secrets = new SecretStore(oldKey, 1);
+        await db.withWorkspace(context.workspaceId, async (scope) => {
+          await secrets.save(scope, "provider", "synthetic-secret");
+          expect(await secrets.read(scope, "provider")).toBe(
+            "synthetic-secret",
+          );
+        });
+        await db.withWorkspace(b, async (scope) => {
+          expect(await secrets.read(scope, "provider")).toBeUndefined();
+          expect(
+            (await scope.execute(sql`select * from encrypted_secrets`)).rows,
+          ).toEqual([]);
+        });
+        const rotationUrl = new URL(url);
+        rotationUrl.searchParams.set("options", `-c search_path=${schema}`);
+        await expect(
+          rotateSecrets(rotationUrl.toString(), randomBytes(32), 1, newKey, 2),
+        ).rejects.toThrow();
+        await db.withWorkspace(a, async (scope) =>
+          expect(await secrets.read(scope, "provider")).toBe(
+            "synthetic-secret",
+          ),
+        );
+        await rotateSecrets(rotationUrl.toString(), oldKey, 1, newKey, 2);
+        await db.withWorkspace(a, async (scope) =>
+          expect(await new SecretStore(newKey, 2).read(scope, "provider")).toBe(
+            "synthetic-secret",
+          ),
+        );
         let committed!: WorkspaceScope;
         let rolledBack!: WorkspaceScope;
         let pid: unknown;
@@ -328,6 +386,7 @@ it("rejects expired workspace access and enforces isolation on the same connecti
           await concurrentDb.close();
         }
       } finally {
+        await auth.onApplicationShutdown();
         await db.close();
         await pool.end();
       }

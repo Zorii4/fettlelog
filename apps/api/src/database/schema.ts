@@ -22,6 +22,7 @@ export const owners = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     passwordHash: text("password_hash").notNull(),
+    workspaceId: uuid("workspace_id").references(() => workspaces.id),
   },
   (table) => [
     check(
@@ -29,6 +30,7 @@ export const owners = pgTable(
       sql`length(${table.passwordHash}) > 0`,
     ),
     uniqueIndex("owners_singleton_key").on(sql`(true)`),
+    unique("owners_id_workspace_id_key").on(table.id, table.workspaceId),
   ],
 );
 

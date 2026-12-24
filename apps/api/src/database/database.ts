@@ -72,17 +72,17 @@ export function createDatabase(
           (privileged.rolsuper OR privileged.rolbypassrls OR privileged.rolcreaterole OR privileged.rolcreatedb OR privileged.rolname IN ('pg_read_all_data', 'pg_write_all_data', 'pg_database_owner'))
           AND pg_has_role(current_user, privileged.oid, 'MEMBER')) OR
         EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = current_schema() AND c.relname IN ('workspaces', 'owners', 'products', 'data_sources', 'product_listings') AND pg_has_role(current_user, c.relowner, 'MEMBER')) OR
+          WHERE n.nspname = current_schema() AND c.relname IN ('workspaces', 'owners', 'products', 'data_sources', 'product_listings', 'sessions', 'encrypted_secrets') AND pg_has_role(current_user, c.relowner, 'MEMBER')) OR
         (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relname IN ('workspaces', 'products', 'data_sources', 'product_listings') AND c.relrowsecurity) <> 4 OR
+          WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relname IN ('workspaces', 'products', 'data_sources', 'product_listings', 'encrypted_secrets') AND c.relrowsecurity) <> 5 OR
         EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = current_schema() AND c.relname IN ('workspaces', 'products', 'data_sources', 'product_listings') AND has_table_privilege(current_user, c.oid, 'TRUNCATE')) OR
+          WHERE n.nspname = current_schema() AND c.relname IN ('workspaces', 'products', 'data_sources', 'product_listings', 'encrypted_secrets', 'sessions') AND has_table_privilege(current_user, c.oid, 'TRUNCATE')) OR
         to_regclass(format('%I.schema_migrations', current_schema())) IS NULL OR
         COALESCE(has_table_privilege(current_user, to_regclass(format('%I.schema_migrations', current_schema())), 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER'), true) OR
         COALESCE(has_any_column_privilege(current_user, to_regclass(format('%I.schema_migrations', current_schema())), 'SELECT, INSERT, UPDATE, REFERENCES'), true) OR
         EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass(format('%I.schema_migrations', current_schema())) AND pg_has_role(current_user, c.relowner, 'MEMBER')) OR
         (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relname IN ('workspaces', 'owners', 'products', 'data_sources', 'product_listings')) <> 5 AS unsafe
+          WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relname IN ('workspaces', 'owners', 'products', 'data_sources', 'product_listings', 'sessions', 'encrypted_secrets')) <> 7 AS unsafe
         FROM pg_roles rol WHERE rol.rolname = current_user`);
       if (result.rows[0]?.unsafe !== false)
         throw new Error(

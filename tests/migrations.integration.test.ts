@@ -87,6 +87,8 @@ it("upgrades a populated previous schema and preserves values and relationships"
         { name: "0002_required_values.sql" },
         { name: "0003_single_owner.sql" },
         { name: "0004_workspace_isolation.sql" },
+        { name: "0005_auth.sql" },
+        { name: "0006_session_owner_workspace.sql" },
       ]);
     }),
   );
@@ -145,6 +147,63 @@ it("rejects a journal entry whose migration is missing from the distribution", a
         { name: "0001_foundation.sql" },
         { name: "9999_missing.sql" },
       ]);
+    }),
+  );
+});
+
+it("rejects a mismatched legacy session during upgrade and preserves it for correction", async () => {
+  await withTestDatabase(process.env, (url) =>
+    withPreviousSchema(url, async (client, scopedUrl) => {
+      for (const name of [
+        "0002_required_values.sql",
+        "0003_single_owner.sql",
+        "0004_workspace_isolation.sql",
+        "0005_auth.sql",
+      ]) {
+        const sql = await readFile(
+          new URL(`../apps/api/migrations/${name}`, import.meta.url),
+          "utf8",
+        );
+        await client.query(sql);
+        await client.query("INSERT INTO schema_migrations VALUES ($1, $2)", [
+          name,
+          createHash("sha256").update(sql).digest("hex"),
+        ]);
+      }
+      const a = randomUUID(),
+        b = randomUUID();
+      await client.query("INSERT INTO workspaces (id) VALUES ($1),($2)", [
+        a,
+        b,
+      ]);
+      const owner = await client.query<{ id: string }>(
+        "INSERT INTO owners (password_hash,workspace_id) VALUES ('hash',$1) RETURNING id",
+        [a],
+      );
+      await client.query(
+        "INSERT INTO sessions (token_hash,owner_id,workspace_id,csrf_hash,expires_at) VALUES ('session',$1,$2,'csrf',now()+interval '1 day')",
+        [owner.rows[0]!.id, b],
+      );
+      await expect(migrate(scopedUrl)).rejects.toMatchObject({ code: "23503" });
+      expect(
+        (
+          await client.query(
+            "SELECT workspace_id FROM sessions WHERE token_hash='session'",
+          )
+        ).rows,
+      ).toEqual([{ workspace_id: b }]);
+      await client.query(
+        "UPDATE sessions SET workspace_id=$1 WHERE token_hash='session'",
+        [a],
+      );
+      await migrate(scopedUrl);
+      expect(
+        (
+          await client.query(
+            "SELECT workspace_id FROM sessions WHERE token_hash='session'",
+          )
+        ).rows,
+      ).toEqual([{ workspace_id: a }]);
     }),
   );
 });
