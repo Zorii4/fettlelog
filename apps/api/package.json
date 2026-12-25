@@ -7,7 +7,9 @@
     "build": "tsc",
     "migrate": "node dist/database/migrate.js",
     "owner": "node dist/auth/owner-cli.js",
-    "rotate-key": "node dist/security/rotate-key.js"
+    "rotate-key": "node dist/security/rotate-key.js",
+    "migrate:queue": "node dist/operations/migrate-queue.js",
+    "worker": "node dist/worker.js"
   },
   "dependencies": {
     "@fettlelog/contracts": "workspace:*",
@@ -20,6 +22,7 @@
     "drizzle-orm": "0.45.4",
     "helmet": "9.0.0",
     "pg": "8.23.1",
+    "pg-boss": "12.43.0",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "zod": "4.6.7"

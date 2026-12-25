@@ -108,7 +108,7 @@ export async function bootstrap() {
       SwaggerModule.createDocument(app, config),
     );
   }
-  await app.listen(env.PORT, "127.0.0.1");
+  await app.listen(env.PORT, env.API_HOST);
   return app;
 }
 

@@ -89,7 +89,16 @@ it("upgrades a populated previous schema and preserves values and relationships"
         { name: "0004_workspace_isolation.sql" },
         { name: "0005_auth.sql" },
         { name: "0006_session_owner_workspace.sql" },
+        { name: "0007_operations.sql" },
       ]);
+      expect(
+        (
+          await client.query(
+            "SELECT generation FROM workspaces WHERE id = $1",
+            [workspace],
+          )
+        ).rows,
+      ).toEqual([{ generation: 0 }]);
     }),
   );
 });

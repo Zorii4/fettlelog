@@ -15,6 +15,7 @@ const envSchema = z.object({
   APP_MODE: z.enum(["self-hosted", "demo"]),
   DATABASE_URL: postgresUrl,
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  API_HOST: z.enum(["127.0.0.1", "0.0.0.0"]).default("127.0.0.1"),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
