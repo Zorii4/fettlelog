@@ -90,6 +90,9 @@ it("upgrades a populated previous schema and preserves values and relationships"
         { name: "0005_auth.sql" },
         { name: "0006_session_owner_workspace.sql" },
         { name: "0007_operations.sql" },
+        { name: "0008_product_import.sql" },
+        { name: "0009_product_import_reset.sql" },
+        { name: "0010_product_import_cleanup.sql" },
       ]);
       expect(
         (

@@ -111,7 +111,9 @@ it("persists operation progress, deduplicates results and fences reset", async (
             beginOperation(scope, job, 0),
           ),
         ).toBe(true);
-        expect(await admitUnit(db, job, "one", 0, () => {})).toBe(true);
+        expect(
+          await admitUnit(db, job, "one", 0, (start) => start(() => {})),
+        ).toBe(true);
         const write = async (scope: Parameters<typeof saveUnit>[0]) => {
           await scope.execute(
             sql`INSERT INTO products (workspace_id, name) VALUES (${workspace}::uuid, 'synthetic')`,
@@ -127,7 +129,9 @@ it("persists operation progress, deduplicates results and fences reset", async (
             saveUnit(scope, job, "one", 0, "succeeded", write),
           ),
         ).toBe(false);
-        expect(await admitUnit(db, job, "two", 0, () => {})).toBe(true);
+        expect(
+          await admitUnit(db, job, "two", 0, (start) => start(() => {})),
+        ).toBe(true);
         expect(
           await db.withWorkspace(workspace, (scope) =>
             stopOperation(scope, job),
@@ -135,9 +139,11 @@ it("persists operation progress, deduplicates results and fences reset", async (
         ).toBe(true);
         let dispatchedAfterStop = false;
         expect(
-          await admitUnit(db, job, "two", 0, () => {
-            dispatchedAfterStop = true;
-          }),
+          await admitUnit(db, job, "two", 0, (start) =>
+            start(() => {
+              dispatchedAfterStop = true;
+            }),
+          ),
         ).toBe(false);
         expect(dispatchedAfterStop).toBe(false);
         expect(
@@ -184,7 +190,9 @@ it("persists operation progress, deduplicates results and fences reset", async (
         await db.withWorkspace(workspace, (scope) =>
           beginOperation(scope, raceJob, 0),
         );
-        await admitUnit(db, raceJob, "race-unit", 0, () => {});
+        await admitUnit(db, raceJob, "race-unit", 0, (start) =>
+          start(() => {}),
+        );
         let entered!: () => void;
         let release!: () => void;
         const writing = new Promise<void>((resolve) => {
@@ -256,7 +264,7 @@ it("persists operation progress, deduplicates results and fences reset", async (
         await db.withWorkspace(workspace, (scope) =>
           beginOperation(scope, savedJob, 0),
         );
-        await admitUnit(db, savedJob, "saved", 0, () => {});
+        await admitUnit(db, savedJob, "saved", 0, (start) => start(() => {}));
         await db.withWorkspace(workspace, (scope) =>
           saveUnit(scope, savedJob, "saved", 0, "succeeded", async () => {}),
         );
@@ -288,7 +296,7 @@ it("persists operation progress, deduplicates results and fences reset", async (
               delivery,
               "unit",
               deliveryAttempt,
-              () => {},
+              (start) => start(() => {}),
             );
             if (admitted)
               await db.withWorkspace(workspace, (scope) =>

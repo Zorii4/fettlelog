@@ -85,6 +85,9 @@ export function createDatabase(
         }
       });
     },
+    async cleanupProductImportStaging() {
+      await pool.query("SELECT cleanup_product_import_staging()");
+    },
     async verifyRuntimeRole() {
       const result = await pool.query<{ unsafe: boolean }>(`SELECT
         EXISTS (SELECT 1 FROM pg_roles other WHERE other.oid <> (SELECT oid FROM pg_roles WHERE rolname = current_user)
@@ -93,17 +96,17 @@ export function createDatabase(
           (privileged.rolsuper OR privileged.rolbypassrls OR privileged.rolcreaterole OR privileged.rolcreatedb OR privileged.rolname IN ('pg_read_all_data', 'pg_write_all_data', 'pg_database_owner'))
           AND pg_has_role(current_user, privileged.oid, 'MEMBER')) OR
         EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = current_schema() AND c.relname IN ('workspaces', 'owners', 'products', 'data_sources', 'product_listings', 'sessions', 'encrypted_secrets', 'operations', 'operation_units', 'operation_unit_attempts') AND pg_has_role(current_user, c.relowner, 'MEMBER')) OR
+          WHERE n.nspname = current_schema() AND c.relname IN ('workspaces', 'owners', 'products', 'data_sources', 'product_listings', 'sessions', 'encrypted_secrets', 'operations', 'operation_units', 'operation_unit_attempts', 'product_imports') AND pg_has_role(current_user, c.relowner, 'MEMBER')) OR
         (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relname IN ('workspaces', 'products', 'data_sources', 'product_listings', 'encrypted_secrets', 'operations', 'operation_units', 'operation_unit_attempts') AND c.relrowsecurity) <> 8 OR
+          WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relname IN ('workspaces', 'products', 'data_sources', 'product_listings', 'encrypted_secrets', 'operations', 'operation_units', 'operation_unit_attempts', 'product_imports') AND c.relrowsecurity) <> 9 OR
         EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = current_schema() AND c.relname IN ('workspaces', 'products', 'data_sources', 'product_listings', 'encrypted_secrets', 'sessions', 'operations', 'operation_units', 'operation_unit_attempts') AND has_table_privilege(current_user, c.oid, 'TRUNCATE')) OR
+          WHERE n.nspname = current_schema() AND c.relname IN ('workspaces', 'products', 'data_sources', 'product_listings', 'encrypted_secrets', 'sessions', 'operations', 'operation_units', 'operation_unit_attempts', 'product_imports') AND has_table_privilege(current_user, c.oid, 'TRUNCATE')) OR
         to_regclass(format('%I.schema_migrations', current_schema())) IS NULL OR
         COALESCE(has_table_privilege(current_user, to_regclass(format('%I.schema_migrations', current_schema())), 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER'), true) OR
         COALESCE(has_any_column_privilege(current_user, to_regclass(format('%I.schema_migrations', current_schema())), 'SELECT, INSERT, UPDATE, REFERENCES'), true) OR
         EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass(format('%I.schema_migrations', current_schema())) AND pg_has_role(current_user, c.relowner, 'MEMBER')) OR
         (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relname IN ('workspaces', 'owners', 'products', 'data_sources', 'product_listings', 'sessions', 'encrypted_secrets', 'operations', 'operation_units', 'operation_unit_attempts')) <> 10 AS unsafe
+          WHERE n.nspname = current_schema() AND c.relkind = 'r' AND c.relname IN ('workspaces', 'owners', 'products', 'data_sources', 'product_listings', 'sessions', 'encrypted_secrets', 'operations', 'operation_units', 'operation_unit_attempts', 'product_imports')) <> 11 AS unsafe
         FROM pg_roles rol WHERE rol.rolname = current_user`);
       if (result.rows[0]?.unsafe !== false)
         throw new Error(

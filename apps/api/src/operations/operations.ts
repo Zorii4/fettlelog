@@ -104,15 +104,16 @@ export async function beginOperation(
 // A reservation is distinct from a dispatched attempt. The reservation commits
 // before any external call; a crash or exception after dispatch is therefore
 // conservatively retained as an uncertain attempt rather than retried blindly.
-// dispatch must start the request synchronously and must not defer it; stop
-// closes admission under the same workspace lock. A unit is admitted once per
+// dispatch must call start synchronously; a deferred start is rejected. The
+// send callback must initiate the request before returning. Stop closes
+// admission under the same workspace lock. A unit is admitted once per
 // operation, including across queue redeliveries.
 export async function admitUnit(
   database: ReturnType<typeof createDatabase>,
   job: OperationJob,
   key: string,
   deliveryAttempt: number,
-  dispatch: () => void,
+  dispatch: (start: (send: () => void) => void) => void,
 ): Promise<boolean> {
   z.string().min(1).parse(key);
   z.number().int().nonnegative().parse(deliveryAttempt);
@@ -165,9 +166,29 @@ export async function admitUnit(
       sql`UPDATE operation_unit_attempts SET state = 'started' WHERE workspace_id = ${scope.workspaceId}::uuid AND operation_id = ${job.operationId}::uuid AND unit_key = ${key} AND delivery_attempt = ${deliveryAttempt} AND state = 'reserved' RETURNING unit_key`,
     );
     if (!started.rows.length) return false;
-    // Start synchronously while holding the stop lock. If dispatch throws or
-    // commit fails, the prior committed reservation records the uncertainty.
-    dispatch();
+    // The capability expires when dispatch returns, before the transaction
+    // releases its stop lock. An async callback or a timer cannot start later.
+    // If send throws, the committed reservation records an uncertain outcome.
+    let open = true;
+    let startedSend = false;
+    const start = (send: () => void) => {
+      if (!open || startedSend)
+        throw new Error("Dispatch start is no longer available");
+      if (send.constructor.name === "AsyncFunction")
+        throw new Error("Dispatch send must start synchronously");
+      startedSend = true;
+      send();
+    };
+    try {
+      if (dispatch.constructor.name === "AsyncFunction")
+        throw new Error("Dispatch callback must be synchronous");
+      const result: unknown = dispatch(start);
+      if (result && typeof (result as { then?: unknown }).then === "function")
+        throw new Error("Dispatch callback must be synchronous");
+      if (!startedSend) throw new Error("Dispatch did not start synchronously");
+    } finally {
+      open = false;
+    }
     return true;
   });
 }

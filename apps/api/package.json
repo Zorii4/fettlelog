@@ -19,6 +19,7 @@
     "@nestjs/swagger": "12.2.0",
     "@nestjs/throttler": "6.8.0",
     "argon2": "0.45.3",
+    "csv-parse": "^7.0.3",
     "drizzle-orm": "0.45.4",
     "helmet": "9.0.0",
     "pg": "8.23.1",

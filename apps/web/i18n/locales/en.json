@@ -32,5 +32,13 @@
   "rateLimit": "Too many attempts. Wait and try again.",
   "badRequest": "The request could not be completed. Check the information entered.",
   "invalidTimezone": "Enter a valid time zone, for example Europe/Moscow.",
-  "timezoneLocal": "This setting is stored in this browser."
+  "timezoneLocal": "This setting is stored in this browser.",
+  "productTemplate": "Download product CSV example",
+  "previewImport": "Preview import",
+  "confirmImport": "Confirm import",
+  "errorReport": "Download error report",
+  "importHistory": "Import history",
+  "refreshImport": "Refresh",
+  "importError": "Could not read the file",
+  "importStale": "Import cannot be confirmed. Check the current operation or preview the file again."
 }

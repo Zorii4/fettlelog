@@ -1,0 +1,2 @@
+product_id,name,sku,category,brand,description,image_url,attributes_json
+000123,Example product,SKU-001,Home,Example,Example description,https://example.com/product.jpg,"{""color"":""blue""}"

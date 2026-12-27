@@ -1,6 +1,8 @@
 import "reflect-metadata";
+import { applyImport } from "./imports/products.js";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { fileURLToPath } from "node:url";
 import { parseEnv } from "./config/env.js";
 import { createDatabase } from "./database/database.js";
 import { createQueue } from "./operations/queue.js";
@@ -9,7 +11,7 @@ import {
   startOperationWorker,
 } from "./operations/worker.js";
 
-async function bootstrap() {
+export async function bootstrap() {
   const env = parseEnv(process.env);
   if (env.APP_MODE !== "self-hosted") throw new Error("Unsupported APP_MODE");
   const database = createDatabase(env.DATABASE_URL);
@@ -21,11 +23,18 @@ async function bootstrap() {
     await boss.start();
     started = true;
     await reconcileFailedJobs(boss, database);
-    await startOperationWorker(boss, database, {});
+    await database.cleanupProductImportStaging();
+    await startOperationWorker(boss, database, {
+      "product-import": async (job) =>
+        database.withWorkspace(job.workspaceId, (scope) =>
+          applyImport(scope, job),
+        ),
+    });
     let reconciliation: Promise<void> | undefined;
     timer = setInterval(() => {
       if (reconciliation) return;
       reconciliation = reconcileFailedJobs(boss, database)
+        .then(() => database.cleanupProductImportStaging())
         .catch(() => {
           console.error("Queue reconciliation failed");
         })
@@ -51,6 +60,7 @@ async function bootstrap() {
     class RuntimeWorkerModule {}
     const app = await NestFactory.createApplicationContext(RuntimeWorkerModule);
     app.enableShutdownHooks();
+    return app;
   } catch (error) {
     clearInterval(timer);
     if (started) await boss.stop();
@@ -58,4 +68,4 @@ async function bootstrap() {
     throw error;
   }
 }
-void bootstrap();
+if (process.argv[1] === fileURLToPath(import.meta.url)) void bootstrap();

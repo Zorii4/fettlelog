@@ -259,9 +259,11 @@ it(
         const [ref] = await f.db.activeOperationRefs();
         await startOperationWorker(first, f.db, {
           test: async (delivery, _signal, attempt) => {
-            await admitUnit(f.db, delivery, "one", attempt, () => {
-              sends++;
-            });
+            await admitUnit(f.db, delivery, "one", attempt, (start) =>
+              start(() => {
+                sends++;
+              }),
+            );
             started();
             await gate;
             saved = await f.db.withWorkspace(f.workspace, (scope) =>
@@ -342,7 +344,7 @@ it(
       await f.db.withWorkspace(f.workspace, (scope) =>
         beginOperation(scope, job, 0),
       );
-      await admitUnit(f.db, job, "one", 0, () => {});
+      await admitUnit(f.db, job, "one", 0, (start) => start(() => {}));
       await f.db.withWorkspace(f.workspace, (scope) =>
         stopOperation(scope, job),
       );
@@ -484,23 +486,29 @@ it(
       );
       let sends = 0;
       await expect(
-        admitUnit(f.db, job, "one", 0, () => {
-          sends++;
-          throw new Error("synthetic dispatch failure");
-        }),
+        admitUnit(f.db, job, "one", 0, (start) =>
+          start(() => {
+            sends++;
+            throw new Error("synthetic dispatch failure");
+          }),
+        ),
       ).rejects.toThrow("synthetic dispatch failure");
       expect(
-        await admitUnit(f.db, job, "one", 0, () => {
-          sends++;
-        }),
+        await admitUnit(f.db, job, "one", 0, (start) =>
+          start(() => {
+            sends++;
+          }),
+        ),
       ).toBe(false);
       await f.db.withWorkspace(f.workspace, (scope) =>
         beginOperation(scope, job, 1),
       );
       expect(
-        await admitUnit(f.db, job, "one", 1, () => {
-          sends++;
-        }),
+        await admitUnit(f.db, job, "one", 1, (start) =>
+          start(() => {
+            sends++;
+          }),
+        ),
       ).toBe(false);
       expect(sends).toBe(1);
       expect(
@@ -592,9 +600,11 @@ it(
       );
       let sends = 0;
       const pause = pauseDispatch(f.db);
-      const admission = admitUnit(pause.wrapped, job, "one", 0, () => {
-        sends++;
-      });
+      const admission = admitUnit(pause.wrapped, job, "one", 0, (start) =>
+        start(() => {
+          sends++;
+        }),
+      );
       try {
         await pause.waiting;
         await f.db.withWorkspace(f.workspace, (scope) =>
@@ -737,7 +747,7 @@ it(
       await f.db.withWorkspace(f.workspace, (scope) =>
         beginOperation(scope, job, 0),
       );
-      await admitUnit(f.db, job, "one", 0, () => {});
+      await admitUnit(f.db, job, "one", 0, (start) => start(() => {}));
       expect(
         (
           await f.db.withWorkspace(otherWorkspace, (scope) =>
@@ -788,9 +798,11 @@ it(
       let sends = 0;
       const admissions = await Promise.all(
         Array.from({ length: 10 }, () =>
-          admitUnit(f.db, job, "one", 0, () => {
-            sends++;
-          }),
+          admitUnit(f.db, job, "one", 0, (start) =>
+            start(() => {
+              sends++;
+            }),
+          ),
         ),
       );
       expect(admissions.filter(Boolean)).toHaveLength(1);
@@ -798,9 +810,11 @@ it(
         beginOperation(scope, job, 1),
       );
       expect(
-        await admitUnit(f.db, job, "one", 1, () => {
-          sends++;
-        }),
+        await admitUnit(f.db, job, "one", 1, (start) =>
+          start(() => {
+            sends++;
+          }),
+        ),
       ).toBe(false);
       expect(sends).toBe(1);
       const saved = await Promise.all(
@@ -829,9 +843,11 @@ it(
         beginOperation(scope, next, 0),
       );
       expect(
-        await admitUnit(f.db, next, "one", 0, () => {
-          sends++;
-        }),
+        await admitUnit(f.db, next, "one", 0, (start) =>
+          start(() => {
+            sends++;
+          }),
+        ),
       ).toBe(true);
       expect(await saveSubject(f, next, "one", 0, "succeeded")).toBe(true);
       expect(await subjectRows(f, next)).toMatchObject([
@@ -853,18 +869,22 @@ it(
       );
       const pause = pauseDispatch(f.db);
       let sends = 0;
-      const first = admitUnit(pause.wrapped, job, "one", 0, () => {
-        sends++;
-      });
+      const first = admitUnit(pause.wrapped, job, "one", 0, (start) =>
+        start(() => {
+          sends++;
+        }),
+      );
       try {
         await pause.waiting;
         await f.db.withWorkspace(f.workspace, (scope) =>
           beginOperation(scope, job, 1),
         );
         expect(
-          await admitUnit(f.db, job, "one", 1, () => {
-            sends++;
-          }),
+          await admitUnit(f.db, job, "one", 1, (start) =>
+            start(() => {
+              sends++;
+            }),
+          ),
         ).toBe(false);
         await f.db.withWorkspace(f.workspace, (scope) =>
           stopOperation(scope, job),
@@ -897,9 +917,11 @@ it.each(["stop-first", "result-first"])(
         beginOperation(scope, job, 0),
       );
       let sends = 0;
-      await admitUnit(f.db, job, "one", 0, () => {
-        sends++;
-      });
+      await admitUnit(f.db, job, "one", 0, (start) =>
+        start(() => {
+          sends++;
+        }),
+      );
       if (order === "stop-first")
         await f.db.withWorkspace(f.workspace, (scope) =>
           stopOperation(scope, job),
@@ -937,9 +959,11 @@ it(
         beginOperation(scope, job, 0),
       );
       let sends = 0;
-      await admitUnit(f.db, job, "one", 0, () => {
-        sends++;
-      });
+      await admitUnit(f.db, job, "one", 0, (start) =>
+        start(() => {
+          sends++;
+        }),
+      );
       await expect(
         f.db.withWorkspace(f.workspace, (scope) =>
           saveUnit(scope, job, "one", 0, "failed", async (tx) => {
@@ -995,9 +1019,10 @@ it(
               delivery,
               "one",
               deliveryAttempt,
-              () => {
-                sends++;
-              },
+              (start) =>
+                start(() => {
+                  sends++;
+                }),
             );
             if (admitted) {
               await f.db.withWorkspace(f.workspace, (scope) =>
@@ -1064,9 +1089,11 @@ it(
         beginOperation(scope, job, 0),
       );
       let sends = 0;
-      await admitUnit(f.db, job, "one", 0, () => {
-        sends++;
-      });
+      await admitUnit(f.db, job, "one", 0, (start) =>
+        start(() => {
+          sends++;
+        }),
+      );
       await expect(
         f.db.withWorkspace(f.workspace, (scope) =>
           saveUnit(scope, job, "one", 0, "failed", async (tx) => {
@@ -1099,3 +1126,48 @@ it(
     }),
   30000,
 );
+
+it("rejects async and deferred dispatch before any send after stop", async () =>
+  fixture(async (f) => {
+    const job = await f.db.withWorkspace(f.workspace, (scope) =>
+      enqueueOperation(scope, f.boss, "test", 3),
+    );
+    await f.db.withWorkspace(f.workspace, (scope) =>
+      beginOperation(scope, job, 0),
+    );
+    let sends = 0;
+    await expect(
+      admitUnit(f.db, job, "async", 0, async (start) => {
+        await Promise.resolve();
+        start(() => sends++);
+      }),
+    ).rejects.toThrow("Dispatch callback must be synchronous");
+    await expect(
+      admitUnit(f.db, job, "async-send", 0, (start) =>
+        start(async () => {
+          await Promise.resolve();
+          sends++;
+        }),
+      ),
+    ).rejects.toThrow("Dispatch send must start synchronously");
+    let lateStart: (() => void) | undefined;
+    await expect(
+      admitUnit(f.db, job, "deferred", 0, (start) => {
+        lateStart = () => start(() => sends++);
+      }),
+    ).rejects.toThrow("Dispatch did not start synchronously");
+    await f.db.withWorkspace(f.workspace, (scope) => stopOperation(scope, job));
+    expect(lateStart).toBeDefined();
+    expect(lateStart).toThrow("Dispatch start is no longer available");
+    expect(sends).toBe(0);
+    const attempts = await f.db.withWorkspace(f.workspace, (scope) =>
+      scope.execute(
+        sql`SELECT unit_key, state FROM operation_unit_attempts WHERE operation_id=${job.operationId}::uuid ORDER BY unit_key`,
+      ),
+    );
+    expect(attempts.rows).toEqual([
+      { unit_key: "async", state: "reserved" },
+      { unit_key: "async-send", state: "reserved" },
+      { unit_key: "deferred", state: "reserved" },
+    ]);
+  }));

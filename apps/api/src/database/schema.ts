@@ -44,6 +44,7 @@ export const dataSources = pgTable(
       .notNull()
       .references(() => workspaces.id),
     name: text("name").notNull(),
+    kind: text("kind"),
   },
   (table) => [
     unique("data_sources_workspace_id_id_key").on(table.workspaceId, table.id),
@@ -59,6 +60,11 @@ export const products = pgTable(
       .notNull()
       .references(() => workspaces.id),
     name: text("name").notNull(),
+    sku: text("sku").notNull().default(""),
+    category: text("category").notNull().default(""),
+    brand: text("brand").notNull().default(""),
+    description: text("description").notNull().default(""),
+    imageUrl: text("image_url").notNull().default(""),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
   },
   (table) => [

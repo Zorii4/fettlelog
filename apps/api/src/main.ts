@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { isIP } from "node:net";
 import helmet from "helmet";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { ProductsImportController } from "./imports/products.controller.js";
 import { AuthController } from "./auth/auth.controller.js";
 import { AuthService } from "./auth/auth.service.js";
 import { AuthGuard } from "./auth/auth.guard.js";
@@ -25,7 +26,7 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }])],
-      controllers: [AuthController],
+      controllers: [AuthController, ProductsImportController],
       providers: [
         AuthService,
         { provide: SecretStore, useValue: secrets },

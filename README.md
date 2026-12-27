@@ -117,6 +117,7 @@ API и worker запускаются из общего backend-образа (`in
 ```sql
 GRANT USAGE ON SCHEMA pgboss TO app_runtime;
 GRANT EXECUTE ON FUNCTION public.active_operation_refs() TO app_runtime;
+GRANT EXECUTE ON FUNCTION public.cleanup_product_import_staging() TO app_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA pgboss TO app_runtime;
 REVOKE INSERT, UPDATE, DELETE ON pgboss.version, pgboss.bam FROM app_runtime;
 GRANT UPDATE (cron_on, flow_on, reindex_on, monitor_backoff_on)
@@ -126,6 +127,5 @@ GRANT UPDATE (cron_on, flow_on, reindex_on, monitor_backoff_on)
 Роль runtime не должна владеть таблицами, иметь права миграционной роли или
 право записи в `pgboss.bam`. Эти команды нужно повторить после обновления
 схемы pg-boss. Если таблицы приложения находятся вне схемы `public`, укажите
-её имя в команде GRANT для функции. Конкретные обработчики импорта и анализа
-появятся вместе с соответствующими задачами. В контейнере API слушает все
+её имя в обеих командах GRANT для функций. В контейнере API слушает все
 интерфейсы; доступ к нему должен быть ограничен внутренней сетью прокси.
