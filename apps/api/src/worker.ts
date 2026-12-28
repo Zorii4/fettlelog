@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { applyReviewImport } from "./imports/reviews.js";
 import { applyImport } from "./imports/products.js";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -25,6 +26,10 @@ export async function bootstrap() {
     await reconcileFailedJobs(boss, database);
     await database.cleanupProductImportStaging();
     await startOperationWorker(boss, database, {
+      "review-import": async (job) =>
+        database.withWorkspace(job.workspaceId, (scope) =>
+          applyReviewImport(scope, job),
+        ),
       "product-import": async (job) =>
         database.withWorkspace(job.workspaceId, (scope) =>
           applyImport(scope, job),

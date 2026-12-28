@@ -2,6 +2,10 @@
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { problemKey } from "~/utils/problem";
 
+const props = withDefaults(defineProps<{ kind?: "products" | "reviews" }>(), {
+  kind: "products",
+});
+const base = computed(() => `/imports/${props.kind}`);
 const api = useApi();
 const queryClient = useQueryClient();
 const { t } = useI18n();
@@ -24,8 +28,8 @@ const {
   refetch: refresh,
   isError: historyError,
 } = useQuery({
-  queryKey: ["product-imports"],
-  queryFn: () => api.request<ImportEntry[]>("/imports/products"),
+  queryKey: computed(() => ["imports", props.kind]),
+  queryFn: () => api.request<ImportEntry[]>(base.value),
   refetchInterval: (query) =>
     query.state.data?.some((item) => item.state === "queued") ? 2000 : false,
 });
@@ -34,7 +38,7 @@ watch(history, (next, previous) => {
     previous?.some((item) => item.state === "queued") &&
     !next?.some((item) => item.state === "queued")
   )
-    void queryClient.invalidateQueries({ queryKey: ["products"] });
+    void queryClient.invalidateQueries({ queryKey: [props.kind] });
 });
 const { locale } = useI18n();
 const timezone = useState(
@@ -75,7 +79,7 @@ async function upload() {
     const body = new FormData();
     body.append("file", file);
     const result = await api.post<NonNullable<typeof preview.value>>(
-      "/imports/products/preview",
+      `${base.value}/preview`,
       body,
     );
     if (revision === selectionRevision) preview.value = result;
@@ -90,7 +94,7 @@ async function confirm() {
   if (!preview.value) return;
   busy.value = true;
   try {
-    await api.post(`/imports/products/${preview.value.id}/confirm`);
+    await api.post(`${base.value}/${preview.value.id}/confirm`);
     preview.value = undefined;
     await refresh();
   } catch (error: unknown) {
@@ -107,19 +111,32 @@ function report(
   errors: Array<{ line: number; id: string; reason: string; fields: string[] }>,
 ) {
   const rows = [
-    [
-      "line",
-      "product_id",
-      "reason",
-      "source_product_id",
-      "name",
-      "sku",
-      "category",
-      "brand",
-      "description",
-      "image_url",
-      "attributes_json",
-    ],
+    props.kind === "products"
+      ? [
+          "line",
+          "product_id",
+          "reason",
+          "source_product_id",
+          "name",
+          "sku",
+          "category",
+          "brand",
+          "description",
+          "image_url",
+          "attributes_json",
+        ]
+      : [
+          "line",
+          "review_id",
+          "reason",
+          "source_review_id",
+          "product_id",
+          "date",
+          "rating",
+          "text",
+          "pros",
+          "cons",
+        ],
     ...errors.map((e) => [String(e.line), e.id, e.reason, ...e.fields]),
   ];
   const csv = rows
@@ -128,7 +145,7 @@ function report(
         .map(
           (cell) =>
             `"${String(cell ?? "")
-              .replace(/^([=+@-])/, "'$1")
+              .replace(/^(?=[\s\uFEFF]*[=+@-]|[\t\r\n])/, "'")
               .replaceAll('"', '""')}"`,
         )
         .join(","),
@@ -138,7 +155,7 @@ function report(
   link.href = URL.createObjectURL(
     new Blob(["\uFEFF", csv], { type: "text/csv" }),
   );
-  link.download = "product-errors.csv";
+  link.download = `${props.kind}-errors.csv`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
@@ -146,7 +163,9 @@ function report(
 <template>
   <section>
     <p>
-      <a href="/templates/products.csv" download>{{ t("productTemplate") }}</a>
+      <a :href="`/templates/${kind}.csv`" download>{{
+        t(kind === "products" ? "productTemplate" : "reviewTemplate")
+      }}</a>
     </p>
     <input type="file" accept=".csv,text/csv" @change="selectFile" />
     <button :disabled="busy || !selected" @click="upload">

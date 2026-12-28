@@ -101,7 +101,7 @@ export async function confirm(scope: WorkspaceScope, boss: PgBoss, id: string) {
     sql`SELECT id FROM workspaces WHERE id=${scope.workspaceId}::uuid FOR UPDATE`,
   );
   const found = await scope.execute(
-    sql`SELECT * FROM product_imports WHERE workspace_id=${scope.workspaceId}::uuid AND id=${id}::uuid FOR UPDATE`,
+    sql`SELECT * FROM product_imports WHERE workspace_id=${scope.workspaceId}::uuid AND id=${id}::uuid AND kind='products' FOR UPDATE`,
   );
   const plan = found.rows[0] as Plan | undefined;
   if (!plan || plan.state !== "preview" || plan.expires_at <= new Date())
@@ -139,7 +139,7 @@ export async function applyImport(scope: WorkspaceScope, job: OperationJob) {
   const state = op.rows[0] as { state: string; succeeded: number } | undefined;
   if (!state || state.state !== "running" || state.succeeded) return;
   const found = await scope.execute(
-    sql`SELECT * FROM product_imports WHERE workspace_id=${scope.workspaceId}::uuid AND operation_id=${job.operationId}::uuid FOR UPDATE`,
+    sql`SELECT * FROM product_imports WHERE workspace_id=${scope.workspaceId}::uuid AND operation_id=${job.operationId}::uuid AND kind='products' FOR UPDATE`,
   );
   const plan = found.rows[0] as Plan | undefined;
   if (!plan) throw new Error("Import unavailable");

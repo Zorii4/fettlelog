@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 import { isIP } from "node:net";
 import helmet from "helmet";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { ReviewsController } from "./reviews/reviews.controller.js";
+import { ReviewsImportController } from "./imports/reviews.controller.js";
 import { CatalogController } from "./catalog/catalog.controller.js";
 import { ProductsImportController } from "./imports/products.controller.js";
 import { AuthController } from "./auth/auth.controller.js";
@@ -31,6 +33,8 @@ export class AppModule {
         AuthController,
         ProductsImportController,
         CatalogController,
+        ReviewsImportController,
+        ReviewsController,
       ],
       providers: [
         AuthService,

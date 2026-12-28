@@ -85,7 +85,7 @@ export class ProductsImportController {
     return this.database.withWorkspace(req.auth!.workspaceId, async (scope) => {
       await cleanup(scope);
       const result = await scope.execute(
-        sql`SELECT i.id,i.filename,CASE WHEN i.state='queued' AND o.state IN ('failed','cancelled') THEN 'failed' ELSE i.state END AS state,i.counts,i.errors,i.operation_id,i.created_at,i.expires_at FROM product_imports i LEFT JOIN operations o ON o.workspace_id=i.workspace_id AND o.id=i.operation_id WHERE i.workspace_id=${scope.workspaceId}::uuid ORDER BY i.created_at DESC LIMIT 50`,
+        sql`SELECT i.id,i.filename,CASE WHEN i.state='queued' AND o.state IN ('failed','cancelled') THEN 'failed' ELSE i.state END AS state,i.counts,i.errors,i.operation_id,i.created_at,i.expires_at FROM product_imports i LEFT JOIN operations o ON o.workspace_id=i.workspace_id AND o.id=i.operation_id WHERE i.workspace_id=${scope.workspaceId}::uuid AND i.kind='products' ORDER BY i.created_at DESC LIMIT 50`,
       );
       return result.rows;
     });
@@ -95,7 +95,7 @@ export class ProductsImportController {
     if (!z.uuid().safeParse(id).success) throw new BadRequestException();
     return this.database.withWorkspace(req.auth!.workspaceId, async (scope) => {
       const result = await scope.execute(
-        sql`SELECT i.id,i.filename,CASE WHEN i.state='queued' AND o.state IN ('failed','cancelled') THEN 'failed' ELSE i.state END AS state,i.counts,i.errors,i.operation_id,i.created_at,i.expires_at FROM product_imports i LEFT JOIN operations o ON o.workspace_id=i.workspace_id AND o.id=i.operation_id WHERE i.workspace_id=${scope.workspaceId}::uuid AND i.id=${id}::uuid`,
+        sql`SELECT i.id,i.filename,CASE WHEN i.state='queued' AND o.state IN ('failed','cancelled') THEN 'failed' ELSE i.state END AS state,i.counts,i.errors,i.operation_id,i.created_at,i.expires_at FROM product_imports i LEFT JOIN operations o ON o.workspace_id=i.workspace_id AND o.id=i.operation_id WHERE i.workspace_id=${scope.workspaceId}::uuid AND i.id=${id}::uuid AND i.kind='products'`,
       );
       return result.rows[0] ?? null;
     });

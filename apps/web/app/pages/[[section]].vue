@@ -74,8 +74,9 @@ function saveTimezone(event: Event) {
       <p>{{ t("timezoneLocal") }}</p>
       <p v-if="timezoneError" role="alert">{{ t("invalidTimezone") }}</p>
     </div>
-    <ProductImport v-else-if="section === 'sources'" />
+    <SourceImports v-else-if="section === 'sources'" />
     <ProductCatalog v-else-if="section === 'products'" />
+    <ReviewList v-else-if="section === 'reviews'" />
     <p v-else>{{ t("unavailable") }}</p>
   </div>
 </template>

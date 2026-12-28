@@ -34,7 +34,7 @@ const menuItems = computed(() => [
 const tabs = computed(() => [
   { label: t("overview"), value: "overview", slot: "overview" as const },
   { label: t("issues"), value: "issues", slot: "future" as const },
-  { label: t("reviews"), value: "reviews", slot: "future" as const },
+  { label: t("reviews"), value: "reviews", slot: "reviews" as const },
   { label: t("catalog.history"), value: "history", slot: "future" as const },
 ]);
 async function changeArchive() {
@@ -169,6 +169,7 @@ async function copyId() {
             <p>{{ t("catalog.metricsUnavailable") }}</p>
           </div></template
         >
+        <template #reviews><ReviewList :product-id="id" /></template>
         <template #future
           ><p class="overview">{{ t("catalog.future") }}</p></template
         >

@@ -1,5 +1,34 @@
 <script setup lang="ts">
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
 const { t } = useI18n();
+const api = useApi();
+const queryClient = useQueryClient();
+type ImportStatus = { state: string };
+function useImportStatus(kind: "products" | "reviews") {
+  const query = useQuery({
+    queryKey: ["imports", kind],
+    queryFn: () => api.request<ImportStatus[]>(`/imports/${kind}`),
+    refetchInterval: (q) =>
+      q.state.data?.some((item) => item.state === "queued") ? 2000 : false,
+  });
+  watch(query.data, (next, previous) => {
+    if (
+      previous?.some((item) => item.state === "queued") &&
+      !next?.some((item) => item.state === "queued")
+    )
+      void queryClient.invalidateQueries({ queryKey: [kind] });
+  });
+  return query;
+}
+const productImports = useImportStatus("products");
+const reviewImports = useImportStatus("reviews");
+const activeImport = computed(() =>
+  reviewImports.data.value?.some((item) => item.state === "queued")
+    ? "reviews"
+    : productImports.data.value?.some((item) => item.state === "queued")
+      ? "products"
+      : undefined,
+);
 defineProps<{ busy: boolean }>();
 defineEmits<{ logout: [] }>();
 const collapsed = shallowRef(false);
@@ -67,6 +96,11 @@ const items = [
             </nav></template
           ></USlideover
         ><span class="mobile">FettleLog</span
+        ><NuxtLink
+          v-if="activeImport"
+          :to="{ path: '/sources', query: { import: activeImport } }"
+          role="status"
+          >{{ t("importInProgress") }}</NuxtLink
         ><UButton
           class="logout"
           color="neutral"

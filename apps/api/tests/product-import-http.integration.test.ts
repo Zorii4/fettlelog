@@ -8,6 +8,7 @@ import { configureOwner } from "../src/auth/owner-cli.js";
 import { createDatabase } from "../src/database/database.js";
 import { migrate } from "../src/database/migrate.js";
 import { applyImport } from "../src/imports/products.js";
+import { applyReviewImport } from "../src/imports/reviews.js";
 import { createQueue, migrateQueue } from "../src/operations/queue.js";
 import { startOperationWorker } from "../src/operations/worker.js";
 import { withTestDatabase } from "../../../tests/helpers/test-database.js";
@@ -149,6 +150,11 @@ it("imports through authenticated HTTP, real queue and retrying worker", async (
       await worker.start();
       let attempts = 0;
       await startOperationWorker(worker, db, {
+        "review-import": async (job) => {
+          await db!.withWorkspace(job.workspaceId, (scope) =>
+            applyReviewImport(scope, job),
+          );
+        },
         "product-import": async (job) => {
           attempts++;
           await db!.withWorkspace(job.workspaceId, (scope) =>
@@ -164,6 +170,11 @@ it("imports through authenticated HTTP, real queue and retrying worker", async (
       worker = createQueue(scoped.toString());
       await worker.start();
       await startOperationWorker(worker, db, {
+        "review-import": async (job) => {
+          await db!.withWorkspace(job.workspaceId, (scope) =>
+            applyReviewImport(scope, job),
+          );
+        },
         "product-import": async (job) => {
           attempts++;
           await db!.withWorkspace(job.workspaceId, (scope) =>
@@ -274,6 +285,75 @@ it("imports through authenticated HTTP, real queue and retrying worker", async (
       expect(
         await fetch(`${base}/products`, { headers }).then((r) => r.json()),
       ).toMatchObject({ total: 1 });
+      const reviewForm = new FormData();
+      reviewForm.set(
+        "file",
+        new Blob(
+          [
+            "review_id,product_id,date,rating,text,pros,cons\n0001,001,2025-01-01,5,,,\n0002,unknown,2025-01-01,,text,,",
+          ],
+          { type: "text/csv" },
+        ),
+        "reviews.csv",
+      );
+      const reviewPreview = await fetch(`${base}/imports/reviews/preview`, {
+        method: "POST",
+        headers,
+        body: reviewForm,
+      });
+      expect(reviewPreview.status).toBe(201);
+      const reviewPlan = (await reviewPreview.json()) as {
+        id: string;
+        counts: Record<string, number>;
+      };
+      expect(reviewPlan.counts).toMatchObject({ created: 1, rejected: 1 });
+      const reviewConfirm = await fetch(
+        `${base}/imports/reviews/${reviewPlan.id}/confirm`,
+        { method: "POST", headers },
+      );
+      expect(reviewConfirm.status).toBe(201);
+      const reviewOperation = (await reviewConfirm.json()) as {
+        operationId: string;
+      };
+      let reviewDone = false;
+      for (let i = 0; i < 100; i++) {
+        const status = await admin.query(
+          `SELECT state FROM "${schema}".operations WHERE id=$1`,
+          [reviewOperation.operationId],
+        );
+        if (status.rows[0]?.state === "completed") {
+          reviewDone = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(reviewDone).toBe(true);
+      const reviewList = await fetch(
+        `${base}/reviews?product=${productId}&status=no_text`,
+        { headers },
+      );
+      expect(reviewList.status).toBe(200);
+      expect(await reviewList.json()).toMatchObject({
+        total: 1,
+        items: [
+          {
+            external_id: "0001",
+            product_id: productId,
+            rating: 5,
+            analysis_status: "no_text",
+          },
+        ],
+      });
+      expect(
+        await fetch(`${base}/reviews?productExternal=001&rating=5`, {
+          headers,
+        }).then((r) => r.json()),
+      ).toMatchObject({ total: 1 });
+      expect(
+        await fetch(`${base}/reviews?productExternal=999`, { headers }).then(
+          (r) => r.json(),
+        ),
+      ).toMatchObject({ total: 0 });
     } finally {
       if (worker) await worker.stop();
       if (db) await db.close();
