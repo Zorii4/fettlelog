@@ -37,6 +37,22 @@ export type ParsedProducts = {
   duplicates: number;
 };
 
+function validJsonStrings(value: unknown): boolean {
+  if (typeof value === "string")
+    return (
+      !value.includes("\0") &&
+      !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(
+        value,
+      )
+    );
+  if (Array.isArray(value)) return value.every(validJsonStrings);
+  if (value && typeof value === "object")
+    return Object.entries(value).every(
+      ([key, item]) => validJsonStrings(key) && validJsonStrings(item),
+    );
+  return true;
+}
+
 // All inputs are bounded before parsing. No original file is retained.
 export function parseProductsCsv(bytes: Uint8Array): ParsedProducts {
   if (bytes.byteLength > 25 * 1024 * 1024) throw new Error("file_too_large");
@@ -99,7 +115,7 @@ export function parseProductsCsv(bytes: Uint8Array): ParsedProducts {
         const value: unknown = JSON.parse(attributesJson);
         if (!value || typeof value !== "object" || Array.isArray(value))
           throw new Error();
-        if (JSON.stringify(value).includes("\\u0000")) throw new Error();
+        if (!validJsonStrings(value)) throw new Error();
         attributes = value as Record<string, unknown>;
       } catch {
         reason = "invalid_attributes";

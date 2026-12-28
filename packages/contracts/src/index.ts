@@ -29,3 +29,24 @@ export const changePasswordRequestSchema = z.strictObject({
 });
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
+
+export const catalogProductSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  sku: z.string(),
+  category: z.string(),
+  brand: z.string(),
+  description: z.string(),
+  image_url: z.string(),
+  attributes: z.record(z.string(), z.unknown()).nullable(),
+  archived_at: z.iso.datetime().nullable(),
+  external_id: z.string(),
+  source_name: z.string(),
+});
+export const catalogListSchema = z.object({
+  items: z.array(catalogProductSchema),
+  total: z.number().int().nonnegative(),
+  categories: z.array(z.string()),
+});
+export type CatalogProduct = z.infer<typeof catalogProductSchema>;
+export type CatalogList = z.infer<typeof catalogListSchema>;

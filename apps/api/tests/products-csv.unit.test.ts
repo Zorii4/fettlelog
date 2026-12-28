@@ -65,3 +65,20 @@ it("keeps a valid row when another row has NUL or an oversized ID", () => {
   ]);
   expect(JSON.stringify(parsed.errors)).not.toContain("\\u0000");
 });
+
+it("rejects invalid Unicode in nested JSON keys and values without losing valid rows", () => {
+  const parsed = parseProductsCsv(
+    csv(String.raw`ok,Valid,,,,,,
+bad1,Invalid,,,,,,"{""nested"": [""\ud800""]}"
+bad2,Invalid,,,,,,"{""\udc00"": 1}"
+good,Valid,,,,,,"{""emoji"": ""\ud83d\ude00""}"`),
+  );
+  expect(parsed.rows.map((row) => row.product.externalId)).toEqual([
+    "ok",
+    "good",
+  ]);
+  expect(parsed.errors.map((error) => error.reason)).toEqual([
+    "invalid_attributes",
+    "invalid_attributes",
+  ]);
+});

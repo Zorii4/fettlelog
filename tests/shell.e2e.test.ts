@@ -57,6 +57,9 @@ test("mobile navigation traps and returns focus, and unknown pages show 404", as
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.route("**/api/v1/products**", (route) =>
+    route.fulfill({ json: { items: [], total: 0, categories: [] } }),
+  );
   await page.route("**/api/v1/auth/session", (route) =>
     route.fulfill({ json: { authenticated: true, workspaceId: "test" } }),
   );

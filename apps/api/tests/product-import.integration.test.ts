@@ -11,6 +11,11 @@ import {
   cleanup,
 } from "../src/imports/products.js";
 import { resetWorkspace } from "../src/operations/operations.js";
+import {
+  findProduct,
+  listProducts,
+  setArchived,
+} from "../src/catalog/catalog.js";
 import { withTestDatabase } from "../../../tests/helpers/test-database.js";
 
 it("previews and applies valid products once while retaining errors and identity", async () => {
@@ -43,12 +48,12 @@ it("previews and applies valid products once while retaining errors and identity
       const db = createDatabase(scoped.toString());
       try {
         const bytes = new TextEncoder().encode(
-          `product_id,name,sku,category,brand,description,image_url,attributes_json\n001,First,,,,,,\n002,,,,,,,\n${"a".repeat(3000)},Long,,,,,,\n003,Ba\0d,,,,,,`,
+          `product_id,name,sku,category,brand,description,image_url,attributes_json\n001,First,,,,,,\n002,,,,,,,\n${"a".repeat(3000)},Long,,,,,,\n003,Ba\0d,,,,,,\n004,Bad JSON,,,,,,"{""nested"": [""\\ud800""]}"`,
         );
         const plan = await db.withWorkspace(workspace, (scope) =>
           preview(scope, bytes, "products.csv"),
         );
-        expect(plan.counts).toMatchObject({ created: 1, rejected: 3 });
+        expect(plan.counts).toMatchObject({ created: 1, rejected: 4 });
         const job = {
           workspaceId: workspace,
           operationId: randomUUID(),
@@ -71,6 +76,46 @@ it("previews and applies valid products once while retaining errors and identity
           ),
         );
         expect(result.rows).toEqual([{ external_id: "001", name: "First" }]);
+        const otherWorkspace = randomUUID();
+        const otherProduct = randomUUID();
+        const otherSource = randomUUID();
+        await admin.query(`INSERT INTO "${schema}".workspaces(id) VALUES($1)`, [
+          otherWorkspace,
+        ]);
+        await admin.query(
+          `INSERT INTO "${schema}".data_sources(id,workspace_id,name) VALUES($1,$2,'Other')`,
+          [otherSource, otherWorkspace],
+        );
+        await admin.query(
+          `INSERT INTO "${schema}".products(id,workspace_id,name,category) VALUES($1,$2,'Private','Other')`,
+          [otherProduct, otherWorkspace],
+        );
+        await admin.query(
+          `INSERT INTO "${schema}".product_listings(workspace_id,product_id,source_id,external_id) VALUES($1,$2,$3,'secret')`,
+          [otherWorkspace, otherProduct, otherSource],
+        );
+        const view = await db.withWorkspace(workspace, (scope) =>
+          listProducts(scope, {
+            search: "",
+            category: undefined,
+            archive: "all",
+            sort: "name",
+            page: 1,
+            pageSize: 25,
+          }),
+        );
+        expect(view.total).toBe(1);
+        expect(view.categories).not.toContain("Other");
+        expect(
+          await db.withWorkspace(workspace, (scope) =>
+            findProduct(scope, otherProduct),
+          ),
+        ).toBeUndefined();
+        expect(
+          await db.withWorkspace(workspace, (scope) =>
+            setArchived(scope, otherProduct, true),
+          ),
+        ).toBe(false);
         const repeat = await db.withWorkspace(workspace, (scope) =>
           preview(scope, bytes, "repeat.csv"),
         );
@@ -78,7 +123,7 @@ it("previews and applies valid products once while retaining errors and identity
           created: 0,
           updated: 0,
           unchanged: 1,
-          rejected: 3,
+          rejected: 4,
         });
         await db.withWorkspace(workspace, (scope) =>
           scope.execute(
@@ -90,6 +135,60 @@ it("previews and applies valid products once while retaining errors and identity
             confirm(scope, {} as never, repeat.id as string),
           ),
         ).rejects.toThrow("stale_preview");
+        const original = await db.withWorkspace(workspace, (scope) =>
+          scope.execute(
+            sql`SELECT id FROM products WHERE workspace_id=${workspace}::uuid`,
+          ),
+        );
+        const originalId = (original.rows[0] as { id: string }).id;
+        await db.withWorkspace(workspace, (scope) =>
+          scope.execute(
+            sql`UPDATE operations SET state='completed' WHERE id=${job.operationId}::uuid`,
+          ),
+        );
+        await db.withWorkspace(workspace, (scope) =>
+          setArchived(scope, originalId, true),
+        );
+        const changed = await db.withWorkspace(workspace, (scope) =>
+          preview(
+            scope,
+            new TextEncoder().encode(
+              "product_id,name,sku,category,brand,description,image_url,attributes_json\n001,Renamed,,,,,,",
+            ),
+            "changed.csv",
+          ),
+        );
+        const changedJob = {
+          workspaceId: workspace,
+          operationId: randomUUID(),
+          queueJobId: randomUUID(),
+          generation: 0,
+        };
+        await db.withWorkspace(workspace, async (scope) => {
+          await scope.execute(
+            sql`INSERT INTO operations(id,workspace_id,queue_job_id,generation,kind,state,total) VALUES(${changedJob.operationId}::uuid,${workspace}::uuid,${changedJob.queueJobId}::uuid,0,'product-import','running',1)`,
+          );
+          await scope.execute(
+            sql`UPDATE product_imports SET operation_id=${changedJob.operationId}::uuid,state='queued' WHERE id=${changed.id}::uuid`,
+          );
+        });
+        await db.withWorkspace(workspace, (scope) =>
+          applyImport(scope, changedJob),
+        );
+        await db.withWorkspace(workspace, (scope) =>
+          scope.execute(
+            sql`UPDATE operations SET state='completed' WHERE id=${changedJob.operationId}::uuid`,
+          ),
+        );
+        const updated = await db.withWorkspace(workspace, (scope) =>
+          findProduct(scope, originalId),
+        );
+        expect(updated).toMatchObject({
+          id: originalId,
+          external_id: "001",
+          name: "Renamed",
+        });
+        expect(updated?.archived_at).not.toBeNull();
         await db.withWorkspace(workspace, async (scope) => {
           await scope.execute(
             sql`UPDATE operations SET state='completed' WHERE id=${job.operationId}::uuid`,
@@ -127,7 +226,7 @@ it("previews and applies valid products once while retaining errors and identity
         );
         expect(cleaned.rows[0]).toMatchObject({ state: "failed", rows: [] });
         expect((cleaned.rows[0] as { errors: unknown[] }).errors).toHaveLength(
-          3,
+          4,
         );
         const activePlan = await db.withWorkspace(workspace, (scope) =>
           preview(

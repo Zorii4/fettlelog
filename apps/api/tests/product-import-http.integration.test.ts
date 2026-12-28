@@ -195,6 +195,49 @@ it("imports through authenticated HTTP, real queue and retrying worker", async (
       const before = await admin.query(
         `SELECT xmin::text AS version,id,archived_at FROM "${schema}".products`,
       );
+      const productId = before.rows[0]!.id as string;
+      const catalogue = await fetch(`${base}/products?search=001&pageSize=25`, {
+        headers,
+      });
+      expect(catalogue.status).toBe(200);
+      expect(await catalogue.json()).toMatchObject({
+        total: 1,
+        items: [{ id: productId, external_id: "001" }],
+      });
+      expect(
+        await fetch(`${base}/products?search=missing`, { headers }).then((r) =>
+          r.json(),
+        ),
+      ).toMatchObject({ total: 0 });
+      expect(
+        (
+          await fetch(`${base}/products/${productId}/archive`, {
+            method: "POST",
+            headers,
+          })
+        ).status,
+      ).toBe(201);
+      expect(
+        await fetch(`${base}/products`, { headers }).then((r) => r.json()),
+      ).toMatchObject({ total: 0 });
+      expect(
+        await fetch(`${base}/products?archive=archived`, { headers }).then(
+          (r) => r.json(),
+        ),
+      ).toMatchObject({ total: 1, items: [{ id: productId }] });
+      expect(
+        await fetch(`${base}/products/${productId}`, { headers }).then((r) =>
+          r.json(),
+        ),
+      ).toMatchObject({ id: productId, external_id: "001" });
+      expect(
+        (
+          await fetch(`${base}/products/${productId}/restore`, {
+            method: "POST",
+            headers: { cookie },
+          })
+        ).status,
+      ).toBe(403);
       const repeat = await preview("repeat.csv");
       const repeatConfirm = await fetch(
         `${base}/imports/products/${repeat.id}/confirm`,
@@ -218,7 +261,19 @@ it("imports through authenticated HTTP, real queue and retrying worker", async (
       const after = await admin.query(
         `SELECT xmin::text AS version,id,archived_at FROM "${schema}".products`,
       );
-      expect(after.rows).toEqual(before.rows);
+      expect(after.rows[0]).toMatchObject({ id: productId });
+      expect(after.rows[0].archived_at).not.toBeNull();
+      expect(
+        (
+          await fetch(`${base}/products/${productId}/restore`, {
+            method: "POST",
+            headers,
+          })
+        ).status,
+      ).toBe(201);
+      expect(
+        await fetch(`${base}/products`, { headers }).then((r) => r.json()),
+      ).toMatchObject({ total: 1 });
     } finally {
       if (worker) await worker.stop();
       if (db) await db.close();

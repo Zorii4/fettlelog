@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { problemKey } from "~/utils/problem";
+
+const api = useApi();
+const queryClient = useQueryClient();
 const { t } = useI18n();
 const selected = shallowRef<File>();
 const preview = shallowRef<{
@@ -6,15 +11,50 @@ const preview = shallowRef<{
   counts: Record<string, number>;
   errors: Array<{ line: number; id: string; reason: string; fields: string[] }>;
 }>();
-const history = shallowRef<
-  Array<{
-    id: string;
-    filename: string;
-    state: string;
-    counts: Record<string, number>;
-    errors: unknown[];
-  }>
->([]);
+type ImportEntry = {
+  id: string;
+  filename: string;
+  state: string;
+  created_at: string;
+  counts: Record<string, number>;
+  errors: Array<{ line: number; id: string; reason: string; fields: string[] }>;
+};
+const {
+  data: history,
+  refetch: refresh,
+  isError: historyError,
+} = useQuery({
+  queryKey: ["product-imports"],
+  queryFn: () => api.request<ImportEntry[]>("/imports/products"),
+  refetchInterval: (query) =>
+    query.state.data?.some((item) => item.state === "queued") ? 2000 : false,
+});
+watch(history, (next, previous) => {
+  if (
+    previous?.some((item) => item.state === "queued") &&
+    !next?.some((item) => item.state === "queued")
+  )
+    void queryClient.invalidateQueries({ queryKey: ["products"] });
+});
+const { locale } = useI18n();
+const timezone = useState(
+  "timezone",
+  () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+);
+function date(value: string) {
+  return new Intl.DateTimeFormat(locale.value, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: timezone.value,
+  }).format(new Date(value));
+}
+const countKeys = [
+  "created",
+  "updated",
+  "unchanged",
+  "rejected",
+  "duplicates",
+] as const;
 const message = shallowRef("");
 const busy = shallowRef(false);
 let selectionRevision = 0;
@@ -23,15 +63,6 @@ function selectFile(event: Event) {
   selected.value = (event.target as HTMLInputElement).files?.[0];
   preview.value = undefined;
   message.value = "";
-}
-const csrf = async () =>
-  (
-    await $fetch<{ csrfToken: string }>("/api/v1/auth/csrf", {
-      headers: { "X-CSRF-Recovery": "1" },
-    })
-  ).csrfToken;
-async function refresh() {
-  history.value = await $fetch("/api/v1/imports/products");
 }
 async function upload() {
   if (!selected.value) return;
@@ -43,18 +74,14 @@ async function upload() {
   try {
     const body = new FormData();
     body.append("file", file);
-    const result = await $fetch<NonNullable<typeof preview.value>>(
-      "/api/v1/imports/products/preview",
-      {
-        method: "POST",
-        body,
-        headers: { "X-CSRF-Token": await csrf() },
-      },
+    const result = await api.post<NonNullable<typeof preview.value>>(
+      "/imports/products/preview",
+      body,
     );
     if (revision === selectionRevision) preview.value = result;
     await refresh();
-  } catch {
-    if (revision === selectionRevision) message.value = t("importError");
+  } catch (error) {
+    if (revision === selectionRevision) message.value = t(problemKey(error));
   } finally {
     busy.value = false;
   }
@@ -63,10 +90,7 @@ async function confirm() {
   if (!preview.value) return;
   busy.value = true;
   try {
-    await $fetch(`/api/v1/imports/products/${preview.value.id}/confirm`, {
-      method: "POST",
-      headers: { "X-CSRF-Token": await csrf() },
-    });
+    await api.post(`/imports/products/${preview.value.id}/confirm`);
     preview.value = undefined;
     await refresh();
   } catch (error: unknown) {
@@ -74,7 +98,7 @@ async function confirm() {
       typeof error === "object" && error !== null && "statusCode" in error
         ? error.statusCode
         : undefined;
-    message.value = t(status === 409 ? "importStale" : "importError");
+    message.value = t(status === 409 ? "importStale" : problemKey(error));
   } finally {
     busy.value = false;
   }
@@ -118,9 +142,6 @@ function report(
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
-onMounted(() => {
-  void refresh();
-});
 </script>
 <template>
   <section>
@@ -133,7 +154,9 @@ onMounted(() => {
     </button>
     <p v-if="message" role="alert">{{ message }}</p>
     <div v-if="preview">
-      <p>{{ preview.counts }}</p>
+      <p v-for="key in countKeys" :key="key">
+        {{ t(`importCount.${key}`) }}: {{ preview.counts[key] ?? 0 }}
+      </p>
       <button :disabled="busy" @click="confirm">
         {{ t("confirmImport") }}
       </button>
@@ -142,10 +165,15 @@ onMounted(() => {
       </button>
     </div>
     <h2>{{ t("importHistory") }}</h2>
-    <button @click="refresh">{{ t("refreshImport") }}</button>
+    <button @click="refresh()">{{ t("refreshImport") }}</button>
+    <p v-if="historyError" role="alert">{{ t("error") }}</p>
     <ul>
       <li v-for="item in history" :key="item.id">
-        {{ item.filename }} — {{ item.state }} — {{ item.counts }}
+        {{ item.filename }} — {{ date(item.created_at) }} —
+        {{ t(`importState.${item.state}`) }}
+        <span v-for="key in countKeys" :key="key">
+          · {{ t(`importCount.${key}`) }}: {{ item.counts[key] ?? 0 }}</span
+        >
         <button
           v-if="item.errors.length"
           @click="
