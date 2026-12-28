@@ -42,6 +42,8 @@ export const catalogProductSchema = z.object({
   archived_at: z.iso.datetime().nullable(),
   external_id: z.string(),
   source_name: z.string(),
+  review_count: z.number().int().nonnegative(),
+  average_rating: z.number().min(1).max(5).nullable(),
 });
 export const catalogListSchema = z.object({
   items: z.array(catalogProductSchema),

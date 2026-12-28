@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { Client } from "pg";
 import { expect, it } from "vitest";
 import { migrate } from "../apps/api/src/database/migrate.js";
@@ -94,6 +94,7 @@ it("upgrades a populated previous schema and preserves values and relationships"
         { name: "0009_product_import_reset.sql" },
         { name: "0010_product_import_cleanup.sql" },
         { name: "0011_reviews.sql" },
+        { name: "0012_review_publication_and_text.sql" },
       ]);
       expect(
         (
@@ -106,6 +107,57 @@ it("upgrades a populated previous schema and preserves values and relationships"
     }),
   );
 });
+
+it("upgrades existing review revisions without guessing their original date format", async () => {
+  await withTestDatabase(process.env, (url) =>
+    withPreviousSchema(url, async (client, scopedUrl) => {
+      const dir = new URL("../apps/api/migrations/", import.meta.url);
+      const migrations = (await readdir(dir))
+        .filter((name) => /^00(0[2-9]|10|11)_.*\.sql$/.test(name))
+        .sort();
+      for (const name of migrations) {
+        const source = await readFile(new URL(name, dir), "utf8");
+        await client.query(source);
+        await client.query("INSERT INTO schema_migrations VALUES ($1,$2)", [
+          name,
+          createHash("sha256").update(source).digest("hex"),
+        ]);
+      }
+      const workspace = randomUUID(),
+        product = randomUUID(),
+        source = randomUUID(),
+        review = randomUUID();
+      await client.query("INSERT INTO workspaces(id) VALUES($1)", [workspace]);
+      await client.query(
+        "INSERT INTO products(id,workspace_id,name) VALUES($1,$2,'Synthetic')",
+        [product, workspace],
+      );
+      await client.query(
+        "INSERT INTO data_sources(id,workspace_id,name) VALUES($1,$2,'Synthetic')",
+        [source, workspace],
+      );
+      await client.query("BEGIN");
+      await client.query(
+        "INSERT INTO reviews(id,workspace_id,source_id,product_id,external_id,current_revision) VALUES($1,$2,$3,$4,'legacy',1)",
+        [review, workspace, source, product],
+      );
+      await client.query(
+        "INSERT INTO review_revisions(workspace_id,review_id,revision,published_at,rating) VALUES($1,$2,1,'2025-01-01T00:00:00Z',5)",
+        [workspace, review],
+      );
+      await client.query("COMMIT");
+      await migrate(scopedUrl);
+      expect(
+        (
+          await client.query(
+            "SELECT publication_kind,publication_date FROM review_revisions WHERE review_id=$1",
+            [review],
+          )
+        ).rows,
+      ).toEqual([{ publication_kind: "unknown", publication_date: null }]);
+    }),
+  );
+}, 30000);
 
 it("rolls back a failed upgrade and leaves the journal and existing data intact", async () => {
   await withTestDatabase(process.env, (url) =>

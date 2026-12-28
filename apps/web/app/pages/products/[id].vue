@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import type { Product } from "~/features/catalog/types";
 import { problemKey } from "~/utils/problem";
 defineOptions({ name: "ProductDetailPage" });
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const route = useRoute();
 const api = useApi();
 const queryClient = useQueryClient();
@@ -95,7 +95,15 @@ async function copyId() {
         </div>
       </header>
       <p class="metrics">
-        {{ t("catalog.rating") }}: {{ t("catalog.notAvailable") }} ·
+        {{ t("catalog.rating") }}:
+        {{
+          query.data.value.average_rating === null
+            ? t("catalog.notAvailable")
+            : new Intl.NumberFormat(locale, {
+                maximumFractionDigits: 2,
+              }).format(query.data.value.average_rating)
+        }}
+        · {{ t("reviews") }}: {{ query.data.value.review_count }} ·
         {{ t("issues") }}: {{ t("catalog.notAvailable") }} ·
         {{ t("analysis") }}: {{ t("catalog.notAvailable") }}
       </p>

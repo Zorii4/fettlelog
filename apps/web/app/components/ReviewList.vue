@@ -10,6 +10,8 @@ type Review = {
   archived_at: string | null;
   current_revision: number;
   published_at: string;
+  publication_kind: "date" | "datetime" | "unknown";
+  publication_date: string | null;
   rating: number | null;
   body: string;
   pros: string;
@@ -132,14 +134,22 @@ function clear() {
   const next = Object.fromEntries(keys.map((k) => [k, undefined]));
   updateQuery(next);
 }
-function formattedDate(value: string) {
+function formattedDate(item: Review) {
+  const value =
+    item.publication_kind === "date" && item.publication_date
+      ? `${item.publication_date}T00:00:00Z`
+      : item.published_at;
   return new Intl.DateTimeFormat(locale.value, {
     dateStyle: "medium",
-    timeZone: timezone.value,
+    timeZone: item.publication_kind === "date" ? "UTC" : timezone.value,
   }).format(new Date(value));
 }
 function excerpt(item: Review) {
-  return item.body || item.pros || item.cons || t("reviewsUi.noText");
+  return (
+    [item.body, item.pros, item.cons].find(
+      (value) => value.trim().length > 0,
+    ) || t("reviewsUi.noText")
+  );
 }
 </script>
 <template>
@@ -217,9 +227,14 @@ function excerpt(item: Review) {
           <template #rating-cell="{ row }">{{
             row.original.rating ?? "—"
           }}</template>
-          <template #date-cell="{ row }">{{
-            formattedDate(row.original.published_at)
-          }}</template>
+          <template #date-cell="{ row }">
+            {{ formattedDate(row.original) }}
+            <span
+              v-if="row.original.publication_kind === 'unknown'"
+              :title="t('reviewsUi.legacyDate')"
+              >{{ t("reviewsUi.dateUnknown") }}</span
+            >
+          </template>
           <template #analysis_status-cell="{ row }">{{
             t(`reviewsUi.${row.original.analysis_status}`)
           }}</template>
@@ -232,7 +247,12 @@ function excerpt(item: Review) {
           </button>
           <p>
             {{ item.product_name }} · {{ item.rating ?? "—" }} ·
-            {{ formattedDate(item.published_at) }}
+            {{ formattedDate(item) }}
+            <span
+              v-if="item.publication_kind === 'unknown'"
+              :title="t('reviewsUi.legacyDate')"
+              >{{ t("reviewsUi.dateUnknown") }}</span
+            >
           </p>
           <p>{{ t(`reviewsUi.${item.analysis_status}`) }}</p>
         </article>
@@ -270,13 +290,15 @@ function excerpt(item: Review) {
         ><div v-if="chosen" class="review-detail">
           <p>{{ t("reviewsUi.reviewId") }}: {{ chosen.external_id }}</p>
           <p>
-            {{ t("reviewsUi.date") }}:
-            {{ formattedDate(chosen.published_at) }} ·
+            {{ t("reviewsUi.date") }}: {{ formattedDate(chosen) }} ·
             {{ t("catalog.rating") }}: {{ chosen.rating ?? "—" }}
           </p>
           <p>
             {{ t("reviewsUi.status") }}:
             {{ t(`reviewsUi.${chosen.analysis_status}`) }}
+          </p>
+          <p v-if="chosen.publication_kind === 'unknown'">
+            {{ t("reviewsUi.legacyDate") }}
           </p>
           <p v-if="chosen.archived_at">{{ t("catalog.archived") }}</p>
           <template v-if="chosen.body"

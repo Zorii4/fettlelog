@@ -93,7 +93,11 @@
     "attributes": "Attributes",
     "metricsUnavailable": "Ratings, issues and analysis data will appear as the corresponding features become available.",
     "future": "This section will be available in a later development stage.",
-    "actions": "Actions"
+    "actions": "Actions",
+    "ratingAsc": "Rating low to high",
+    "ratingDesc": "Rating high to low",
+    "reviewsAsc": "Review count low to high",
+    "reviewsDesc": "Review count high to low"
   },
   "reviewTemplate": "Download review CSV example",
   "reviewsUi": {
@@ -114,7 +118,9 @@
     "cons": "Cons",
     "noTextExplanation": "Text analysis is not required for a rating-only review.",
     "date": "Publication date",
-    "no_text": "Rating only"
+    "no_text": "Rating only",
+    "legacyDate": "The original date format is unknown; the stored time is shown.",
+    "dateUnknown": "(format unknown)"
   },
   "importInProgress": "Import in progress"
 }

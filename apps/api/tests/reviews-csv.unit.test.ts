@@ -14,10 +14,14 @@ describe("canonical reviews CSV", () => {
       productExternalId: "0003",
       rating: 5,
       body: "",
+      publicationKind: "date",
+      publicationDate: "2026-01-15",
     });
     expect(result.rows[1]?.review).toMatchObject({
       publishedAt: "2026-01-16T09:30:00.000Z",
       body: "  Text  ",
+      publicationKind: "datetime",
+      publicationDate: null,
     });
   });
   it("rejects invalid rows and conflicting IDs without losing valid records", () => {

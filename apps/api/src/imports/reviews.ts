@@ -1,10 +1,13 @@
 import { sql } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
 import type { WorkspaceScope } from "../database/database.js";
+import type { OperationJob } from "../operations/operations.js";
 import {
-  enqueueOperation,
-  type OperationJob,
-} from "../operations/operations.js";
+  beginImport,
+  confirmImport,
+  finishImport,
+  stable,
+} from "./pipeline.js";
 import {
   parseReviewsCsv,
   type ReviewInput,
@@ -15,7 +18,9 @@ type Existing = {
   id: string;
   productId: string;
   revision: number;
-  value: Omit<ReviewInput, "productExternalId">;
+  value: Omit<ReviewInput, "productExternalId" | "publicationKind"> & {
+    publicationKind: "date" | "datetime" | "unknown";
+  };
 };
 type Baseline = Record<
   string,
@@ -28,18 +33,11 @@ type Plan = {
   expires_at: Date;
   state: string;
 };
-const stable = (value: unknown): string =>
-  Array.isArray(value)
-    ? `[${value.map(stable).join(",")}]`
-    : value && typeof value === "object"
-      ? `{${Object.entries(value)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([k, v]) => `${JSON.stringify(k)}:${stable(v)}`)
-          .join(",")}}`
-      : JSON.stringify(value);
 const comparable = (r: ReviewInput) => ({
   externalId: r.externalId,
   publishedAt: r.publishedAt,
+  publicationKind: r.publicationKind,
+  publicationDate: r.publicationDate,
   rating: r.rating,
   body: r.body,
   pros: r.pros,
@@ -58,7 +56,7 @@ async function snapshot(scope: WorkspaceScope, rows: ReviewRow[]) {
     ]),
   );
   const existingRows = await scope.execute(
-    sql`SELECT r.id,r.external_id,r.product_id,r.current_revision,v.published_at,v.rating,v.body,v.pros,v.cons FROM reviews r JOIN data_sources s ON s.workspace_id=r.workspace_id AND s.id=r.source_id JOIN review_revisions v ON v.workspace_id=r.workspace_id AND v.review_id=r.id AND v.revision=r.current_revision WHERE r.workspace_id=${scope.workspaceId}::uuid AND s.kind='canonical_csv' AND r.external_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))`,
+    sql`SELECT r.id,r.external_id,r.product_id,r.current_revision,v.published_at,v.publication_kind,v.publication_date::text AS publication_date,v.rating,v.body,v.pros,v.cons FROM reviews r JOIN data_sources s ON s.workspace_id=r.workspace_id AND s.id=r.source_id JOIN review_revisions v ON v.workspace_id=r.workspace_id AND v.review_id=r.id AND v.revision=r.current_revision WHERE r.workspace_id=${scope.workspaceId}::uuid AND s.kind='canonical_csv' AND r.external_id IN (SELECT jsonb_array_elements_text(${JSON.stringify(ids)}::jsonb))`,
   );
   const existingMap = new Map<string, Existing>();
   for (const row of existingRows.rows) {
@@ -70,6 +68,9 @@ async function snapshot(scope: WorkspaceScope, rows: ReviewRow[]) {
       value: {
         externalId,
         publishedAt: new Date(row.published_at as string).toISOString(),
+        publicationKind: row.publication_kind as
+          "date" | "datetime" | "unknown",
+        publicationDate: row.publication_date as string | null,
         rating: row.rating as number | null,
         body: row.body as string,
         pros: row.pros as string,
@@ -152,66 +153,41 @@ export async function previewReviews(
   );
   return { ...result.rows[0], counts, errors };
 }
+async function validPlan(scope: WorkspaceScope, plan: Plan) {
+  // Pre-0012 staging lost the source precision; require a fresh preview.
+  if (
+    plan.rows.some(
+      ({ review }) =>
+        (review.publicationKind !== "date" &&
+          review.publicationKind !== "datetime") ||
+        (review.publicationKind === "date" && !review.publicationDate) ||
+        (review.publicationKind === "datetime" &&
+          review.publicationDate !== null),
+    )
+  )
+    return false;
+  return (
+    stable(baselineFor(plan.rows, await snapshot(scope, plan.rows))) ===
+    stable(plan.baseline)
+  );
+}
 export async function confirmReviews(
   scope: WorkspaceScope,
   boss: PgBoss,
   id: string,
 ) {
-  await scope.execute(
-    sql`SELECT id FROM workspaces WHERE id=${scope.workspaceId}::uuid FOR UPDATE`,
+  return confirmImport<Plan>(scope, boss, id, "reviews", (plan) =>
+    validPlan(scope, plan),
   );
-  const found = await scope.execute(
-    sql`SELECT * FROM product_imports WHERE workspace_id=${scope.workspaceId}::uuid AND id=${id}::uuid AND kind='reviews' FOR UPDATE`,
-  );
-  const plan = found.rows[0] as Plan | undefined;
-  if (
-    !plan ||
-    plan.state !== "preview" ||
-    new Date(plan.expires_at) <= new Date()
-  )
-    throw new Error("preview_unavailable");
-  if (
-    stable(baselineFor(plan.rows, await snapshot(scope, plan.rows))) !==
-    stable(plan.baseline)
-  )
-    throw new Error("stale_preview");
-  const active = await scope.execute(
-    sql`SELECT 1 FROM operations WHERE workspace_id=${scope.workspaceId}::uuid AND state IN ('queued','running','cancelling') LIMIT 1`,
-  );
-  if (active.rows.length) throw new Error("operation_busy");
-  const job = await enqueueOperation(scope, boss, "review-import", 1);
-  await scope.execute(
-    sql`UPDATE product_imports SET state='queued',operation_id=${job.operationId}::uuid WHERE workspace_id=${scope.workspaceId}::uuid AND id=${id}::uuid`,
-  );
-  return { operationId: job.operationId };
 }
 export async function applyReviewImport(
   scope: WorkspaceScope,
   job: OperationJob,
 ) {
-  const generation = await scope.execute(
-    sql`SELECT generation FROM workspaces WHERE id=${scope.workspaceId}::uuid FOR UPDATE`,
+  const plan = await beginImport<Plan>(scope, job, "reviews", (value) =>
+    validPlan(scope, value),
   );
-  if (
-    (generation.rows[0] as { generation: number }).generation !== job.generation
-  )
-    return;
-  const operation = await scope.execute(
-    sql`SELECT state,succeeded FROM operations WHERE workspace_id=${scope.workspaceId}::uuid AND id=${job.operationId}::uuid AND queue_job_id=${job.queueJobId}::uuid FOR UPDATE`,
-  );
-  const state = operation.rows[0] as
-    { state: string; succeeded: number } | undefined;
-  if (!state || state.state !== "running" || state.succeeded) return;
-  const found = await scope.execute(
-    sql`SELECT * FROM product_imports WHERE workspace_id=${scope.workspaceId}::uuid AND operation_id=${job.operationId}::uuid AND kind='reviews' FOR UPDATE`,
-  );
-  const plan = found.rows[0] as Plan | undefined;
-  if (!plan) throw new Error("Import unavailable");
-  if (
-    stable(baselineFor(plan.rows, await snapshot(scope, plan.rows))) !==
-    stable(plan.baseline)
-  )
-    throw new Error("stale_preview");
+  if (!plan) return;
   const source = await scope.execute(
     sql`SELECT id FROM data_sources WHERE workspace_id=${scope.workspaceId}::uuid AND kind='canonical_csv'`,
   );
@@ -230,17 +206,12 @@ export async function applyReviewImport(
       id = (created.rows[0] as { id: string }).id;
     }
     await scope.execute(
-      sql`INSERT INTO review_revisions(workspace_id,review_id,revision,published_at,rating,body,pros,cons) VALUES(${scope.workspaceId}::uuid,${id}::uuid,${revision},${r.publishedAt}::timestamptz,${r.rating},${r.body},${r.pros},${r.cons})`,
+      sql`INSERT INTO review_revisions(workspace_id,review_id,revision,published_at,publication_kind,publication_date,rating,body,pros,cons) VALUES(${scope.workspaceId}::uuid,${id}::uuid,${revision},${r.publishedAt}::timestamptz,${r.publicationKind},${r.publicationDate}::date,${r.rating},${r.body},${r.pros},${r.cons})`,
     );
     if (old)
       await scope.execute(
         sql`UPDATE reviews SET current_revision=${revision} WHERE workspace_id=${scope.workspaceId}::uuid AND id=${id}::uuid`,
       );
   }
-  await scope.execute(
-    sql`UPDATE product_imports SET state=CASE WHEN jsonb_array_length(errors)>0 THEN 'partial' ELSE 'completed' END,rows='[]'::jsonb,baseline='{}'::jsonb WHERE workspace_id=${scope.workspaceId}::uuid AND id=${plan.id}::uuid`,
-  );
-  await scope.execute(
-    sql`UPDATE operations SET succeeded=1,updated_at=now() WHERE workspace_id=${scope.workspaceId}::uuid AND id=${job.operationId}::uuid`,
-  );
+  await finishImport(scope, job, plan.id);
 }

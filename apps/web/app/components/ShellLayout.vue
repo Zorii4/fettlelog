@@ -15,8 +15,11 @@ function useImportStatus(kind: "products" | "reviews") {
     if (
       previous?.some((item) => item.state === "queued") &&
       !next?.some((item) => item.state === "queued")
-    )
+    ) {
       void queryClient.invalidateQueries({ queryKey: [kind] });
+      if (kind === "reviews")
+        void queryClient.invalidateQueries({ queryKey: ["products"] });
+    }
   });
   return query;
 }

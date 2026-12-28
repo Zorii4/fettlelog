@@ -12,6 +12,8 @@ test("review import, filters, rating-only state and read-only drawer", async ({
     archived_at: null,
     current_revision: 1,
     published_at: "2025-01-01T12:00:00.000Z",
+    publication_kind: "datetime",
+    publication_date: null,
     rating: 5,
     body: "",
     pros: "",
@@ -102,6 +104,8 @@ test("product reviews preserve catalogue URL state and include archived products
         archived_at: "2026-01-01T00:00:00.000Z",
         external_id: "001",
         source_name: "CSV",
+        review_count: 0,
+        average_rating: null,
       },
     }),
   );
@@ -120,4 +124,81 @@ test("product reviews preserve catalogue URL state and include archived products
   await expect(
     page.getByRole("link", { name: "Back to products" }),
   ).toHaveAttribute("href", /search=001/);
+});
+
+test("calendar dates stay fixed across time zones; timestamp dates follow the zone", async ({
+  page,
+}) => {
+  const common = {
+    product_id: "0ed95d75-e442-4ee7-a2f5-a796df65a68a",
+    product_name: "Synthetic product",
+    category: "",
+    archived_at: null,
+    current_revision: 1,
+    rating: 5,
+    pros: "",
+    cons: "",
+    analysis_status: "pending",
+  };
+  const items = [
+    {
+      ...common,
+      id: "e6b91bea-70d9-4d83-b6be-809e5b6095e9",
+      external_id: "date",
+      body: "Date only",
+      published_at: "2025-01-01T00:00:00Z",
+      publication_kind: "date",
+      publication_date: "2025-01-01",
+    },
+    {
+      ...common,
+      id: "9f703f21-ea93-4b82-9d96-221ddc9ccffe",
+      external_id: "instant",
+      body: "Instant",
+      published_at: "2025-01-01T00:30:00Z",
+      publication_kind: "datetime",
+      publication_date: null,
+    },
+    {
+      ...common,
+      id: "c861b14d-71fc-4d76-8710-ce2019e909ec",
+      external_id: "spaces",
+      body: "\t",
+      pros: "Useful detail",
+      published_at: "2025-01-01T00:00:00Z",
+      publication_kind: "date",
+      publication_date: "2025-01-01",
+    },
+  ];
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("fettle_timezone"))
+      localStorage.setItem("fettle_timezone", "America/Los_Angeles");
+  });
+  await page.route("**/api/v1/auth/**", (r) =>
+    r.fulfill({ json: { authenticated: true } }),
+  );
+  await page.route("**/api/v1/imports/**", (r) => r.fulfill({ json: [] }));
+  await page.route("**/api/v1/reviews?*", (r) =>
+    r.fulfill({ json: { items, total: items.length } }),
+  );
+  await page.goto("/reviews");
+  await expect(
+    page.getByRole("row").filter({ hasText: "Date only" }),
+  ).toContainText("Jan 1, 2025");
+  await expect(
+    page.getByRole("row").filter({ hasText: "Instant" }),
+  ).toContainText("Dec 31, 2024");
+  await expect(
+    page.getByRole("button", { name: "Useful detail" }),
+  ).toBeVisible();
+  await page.evaluate(() =>
+    localStorage.setItem("fettle_timezone", "Asia/Tokyo"),
+  );
+  await page.reload();
+  await expect(
+    page.getByRole("row").filter({ hasText: "Date only" }),
+  ).toContainText("Jan 1, 2025");
+  await expect(
+    page.getByRole("row").filter({ hasText: "Instant" }),
+  ).toContainText("Jan 1, 2025");
 });

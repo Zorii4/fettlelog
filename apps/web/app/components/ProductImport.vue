@@ -37,8 +37,11 @@ watch(history, (next, previous) => {
   if (
     previous?.some((item) => item.state === "queued") &&
     !next?.some((item) => item.state === "queued")
-  )
+  ) {
     void queryClient.invalidateQueries({ queryKey: [props.kind] });
+    if (props.kind === "reviews")
+      void queryClient.invalidateQueries({ queryKey: ["products"] });
+  }
 });
 const { locale } = useI18n();
 const timezone = useState(

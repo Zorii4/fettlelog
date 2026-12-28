@@ -1,10 +1,13 @@
 import { sql } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
 import type { WorkspaceScope } from "../database/database.js";
+import type { OperationJob } from "../operations/operations.js";
 import {
-  enqueueOperation,
-  type OperationJob,
-} from "../operations/operations.js";
+  beginImport,
+  confirmImport,
+  finishImport,
+  stable,
+} from "./pipeline.js";
 import { parseProductsCsv, type ProductInput } from "./products-csv.js";
 
 type Row = { product: ProductInput };
@@ -16,15 +19,6 @@ type Plan = {
   counts: Record<string, number>;
   state: string;
   expires_at: Date;
-};
-const stable = (value: unknown): string => {
-  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
-  if (value && typeof value === "object")
-    return `{${Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => `${JSON.stringify(key)}:${stable(item)}`)
-      .join(",")}}`;
-  return JSON.stringify(value);
 };
 const fingerprint = (value: ProductInput) => stable(value);
 async function existing(scope: WorkspaceScope, ids: string[]) {
@@ -96,53 +90,26 @@ export async function preview(
   );
   return { ...result.rows[0], counts, errors: parsed.errors };
 }
-export async function confirm(scope: WorkspaceScope, boss: PgBoss, id: string) {
-  await scope.execute(
-    sql`SELECT id FROM workspaces WHERE id=${scope.workspaceId}::uuid FOR UPDATE`,
-  );
-  const found = await scope.execute(
-    sql`SELECT * FROM product_imports WHERE workspace_id=${scope.workspaceId}::uuid AND id=${id}::uuid AND kind='products' FOR UPDATE`,
-  );
-  const plan = found.rows[0] as Plan | undefined;
-  if (!plan || plan.state !== "preview" || plan.expires_at <= new Date())
-    throw new Error("preview_unavailable");
-  if (
+async function validPlan(scope: WorkspaceScope, plan: Plan) {
+  return (
     stable(
       await existing(
         scope,
-        plan.rows.map((r) => r.product.externalId),
+        plan.rows.map((row) => row.product.externalId),
       ),
-    ) !== stable(plan.baseline)
-  )
-    throw new Error("stale_preview");
-  const active = await scope.execute(
-    sql`SELECT 1 FROM operations WHERE workspace_id=${scope.workspaceId}::uuid AND state IN ('queued','running','cancelling') LIMIT 1`,
+    ) === stable(plan.baseline)
   );
-  if (active.rows.length) throw new Error("operation_busy");
-  const job = await enqueueOperation(scope, boss, "product-import", 1);
-  await scope.execute(
-    sql`UPDATE product_imports SET state='queued',operation_id=${job.operationId}::uuid WHERE id=${id}::uuid`,
+}
+export async function confirm(scope: WorkspaceScope, boss: PgBoss, id: string) {
+  return confirmImport<Plan>(scope, boss, id, "products", (plan) =>
+    validPlan(scope, plan),
   );
-  return { operationId: job.operationId };
 }
 export async function applyImport(scope: WorkspaceScope, job: OperationJob) {
-  const generation = await scope.execute(
-    sql`SELECT generation FROM workspaces WHERE id=${scope.workspaceId}::uuid FOR UPDATE`,
+  const plan = await beginImport<Plan>(scope, job, "products", (value) =>
+    validPlan(scope, value),
   );
-  if (
-    (generation.rows[0] as { generation: number }).generation !== job.generation
-  )
-    return;
-  const op = await scope.execute(
-    sql`SELECT state,succeeded FROM operations WHERE workspace_id=${scope.workspaceId}::uuid AND id=${job.operationId}::uuid AND queue_job_id=${job.queueJobId}::uuid FOR UPDATE`,
-  );
-  const state = op.rows[0] as { state: string; succeeded: number } | undefined;
-  if (!state || state.state !== "running" || state.succeeded) return;
-  const found = await scope.execute(
-    sql`SELECT * FROM product_imports WHERE workspace_id=${scope.workspaceId}::uuid AND operation_id=${job.operationId}::uuid AND kind='products' FOR UPDATE`,
-  );
-  const plan = found.rows[0] as Plan | undefined;
-  if (!plan) throw new Error("Import unavailable");
+  if (!plan) return;
   const source = await scope.execute(
     sql`INSERT INTO data_sources(workspace_id,name,kind) VALUES(${scope.workspaceId}::uuid,'Canonical CSV','canonical_csv') ON CONFLICT(workspace_id,kind) WHERE kind IS NOT NULL DO UPDATE SET name=EXCLUDED.name RETURNING id`,
   );
@@ -166,12 +133,7 @@ export async function applyImport(scope: WorkspaceScope, job: OperationJob) {
       sql`UPDATE products SET name=${p.name},sku=${p.sku},category=${p.category},brand=${p.brand},description=${p.description},image_url=${p.imageUrl},attributes=${JSON.stringify(p.attributes)}::jsonb WHERE workspace_id=${scope.workspaceId}::uuid AND id=${id}::uuid`,
     );
   }
-  await scope.execute(
-    sql`UPDATE product_imports SET state=CASE WHEN jsonb_array_length(errors)>0 THEN 'partial' ELSE 'completed' END,rows='[]'::jsonb,baseline='{}'::jsonb WHERE id=${plan.id}::uuid`,
-  );
-  await scope.execute(
-    sql`UPDATE operations SET succeeded=1,updated_at=now() WHERE id=${job.operationId}::uuid`,
-  );
+  await finishImport(scope, job, plan.id);
 }
 export async function cleanup(scope: WorkspaceScope) {
   await scope.execute(

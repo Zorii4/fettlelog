@@ -14,6 +14,8 @@ export type ReviewInput = {
   externalId: string;
   productExternalId: string;
   publishedAt: string;
+  publicationKind: "date" | "datetime";
+  publicationDate: string | null;
   rating: number | null;
   body: string;
   pros: string;
@@ -111,10 +113,12 @@ export function parseReviewsCsv(bytes: Uint8Array) {
       if (id) invalidIds.add(id);
       continue;
     }
-    const review = {
+    const review: ReviewInput = {
       externalId: id,
       productExternalId,
       publishedAt: new Date(date).toISOString(),
+      publicationKind: date.length === 10 ? "date" : "datetime",
+      publicationDate: date.length === 10 ? date : null,
       rating,
       body,
       pros,

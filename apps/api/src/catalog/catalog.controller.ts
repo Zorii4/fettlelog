@@ -18,7 +18,17 @@ const listSchema = z.strictObject({
   search: z.string().max(500).default(""),
   category: z.string().max(10000).optional(),
   archive: z.enum(["active", "archived", "all"]).default("active"),
-  sort: z.enum(["priority", "name", "name_desc"]).default("priority"),
+  sort: z
+    .enum([
+      "priority",
+      "name",
+      "name_desc",
+      "rating",
+      "rating_desc",
+      "reviews",
+      "reviews_desc",
+    ])
+    .default("priority"),
   page: z.coerce.number().int().min(1).max(100000).default(1),
   pageSize: z
     .enum(["25", "50", "100"])

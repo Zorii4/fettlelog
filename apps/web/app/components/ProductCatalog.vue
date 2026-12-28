@@ -2,7 +2,7 @@
 import { useQuery } from "@tanstack/vue-query";
 import type { TableColumn } from "@nuxt/ui";
 import type { Product, ProductList } from "~/features/catalog/types";
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const api = useApi();
 const route = useRoute();
 const router = useRouter();
@@ -32,7 +32,15 @@ const archive = computed(() =>
     : "active",
 );
 const sort = computed(() =>
-  ["priority", "name", "name_desc"].includes(stringQuery("sort") ?? "")
+  [
+    "priority",
+    "name",
+    "name_desc",
+    "rating",
+    "rating_desc",
+    "reviews",
+    "reviews_desc",
+  ].includes(stringQuery("sort") ?? "")
     ? stringQuery("sort")!
     : "priority",
 );
@@ -53,6 +61,22 @@ const query = useQuery({
   queryFn: ({ signal }) =>
     api.request<ProductList>(`/products?${params.value}`, { signal }),
 });
+watch(
+  [page, () => query.data.value, () => query.isFetching.value],
+  ([current, data, fetching]) => {
+    if (!data || fetching) return;
+    const last = Math.max(1, Math.ceil(data.total / pageSize.value));
+    if (current > last)
+      void router.replace({ query: { ...route.query, page: String(last) } });
+  },
+);
+function rating(value: number | null) {
+  return value === null
+    ? t("catalog.notAvailable")
+    : new Intl.NumberFormat(locale.value, { maximumFractionDigits: 2 }).format(
+        value,
+      );
+}
 const columns = computed<TableColumn<Product>[]>(() => [
   { accessorKey: "name", header: t("catalog.product") },
   { accessorKey: "category", header: t("catalog.category") },
@@ -141,6 +165,10 @@ function reset() {
           <option value="priority">{{ t("catalog.prioritySort") }}</option>
           <option value="name">{{ t("catalog.nameAsc") }}</option>
           <option value="name_desc">{{ t("catalog.nameDesc") }}</option>
+          <option value="rating_desc">{{ t("catalog.ratingDesc") }}</option>
+          <option value="rating">{{ t("catalog.ratingAsc") }}</option>
+          <option value="reviews_desc">{{ t("catalog.reviewsDesc") }}</option>
+          <option value="reviews">{{ t("catalog.reviewsAsc") }}</option>
         </select>
       </label>
       <UButton color="neutral" variant="outline" @click="reset">{{
@@ -179,7 +207,10 @@ function reset() {
           <template #category-cell="{ row }">{{
             row.original.category || t("catalog.noCategory")
           }}</template>
-          <template #rating-cell>{{ t("catalog.notAvailable") }}</template>
+          <template #rating-cell="{ row }"
+            >{{ rating(row.original.average_rating) }} · {{ t("reviews") }}:
+            {{ row.original.review_count }}</template
+          >
           <template #problems-cell>{{ t("catalog.notAvailable") }}</template>
           <template #analysis-cell>{{ t("catalog.notAvailable") }}</template>
         </UTable>
@@ -203,9 +234,10 @@ function reset() {
                 · {{ t("catalog.archived") }}</template
               ></small
             ><small
-              >{{ t("catalog.rating") }}: {{ t("catalog.notAvailable") }} ·
-              {{ t("issues") }}: {{ t("catalog.notAvailable") }} ·
-              {{ t("analysis") }}: {{ t("catalog.notAvailable") }}</small
+              >{{ t("catalog.rating") }}: {{ rating(item.average_rating) }} ·
+              {{ t("reviews") }}: {{ item.review_count }} · {{ t("issues") }}:
+              {{ t("catalog.notAvailable") }} · {{ t("analysis") }}:
+              {{ t("catalog.notAvailable") }}</small
             >
           </div>
         </article>
