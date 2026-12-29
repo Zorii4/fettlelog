@@ -86,6 +86,9 @@ test("product reviews preserve catalogue URL state and include archived products
 }) => {
   const id = "0ed95d75-e442-4ee7-a2f5-a796df65a68a";
   let called = false;
+  await page.addInitScript(() =>
+    localStorage.setItem("fettle_timezone", "America/Los_Angeles"),
+  );
   await page.route("**/api/v1/auth/**", (r) =>
     r.fulfill({ json: { authenticated: true } }),
   );
@@ -113,6 +116,7 @@ test("product reviews preserve catalogue URL state and include archived products
     const u = new URL(r.request().url());
     expect(u.searchParams.get("product")).toBe(id);
     expect(u.searchParams.get("archive")).toBe("all");
+    expect(u.searchParams.get("timezone")).toBe("America/Los_Angeles");
     expect(u.searchParams.has("search")).toBe(false);
     called = true;
     return r.fulfill({ json: { items: [], total: 0 } });

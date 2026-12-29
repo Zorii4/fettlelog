@@ -95,6 +95,7 @@ it("upgrades a populated previous schema and preserves values and relationships"
         { name: "0010_product_import_cleanup.sql" },
         { name: "0011_reviews.sql" },
         { name: "0012_review_publication_and_text.sql" },
+        { name: "0013_product_import_number_contract.sql" },
       ]);
       expect(
         (

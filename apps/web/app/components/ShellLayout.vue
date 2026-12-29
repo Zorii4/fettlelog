@@ -1,30 +1,8 @@
 <script setup lang="ts">
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useImportHistory } from "~/composables/useImportHistory";
 const { t } = useI18n();
-const api = useApi();
-const queryClient = useQueryClient();
-type ImportStatus = { state: string };
-function useImportStatus(kind: "products" | "reviews") {
-  const query = useQuery({
-    queryKey: ["imports", kind],
-    queryFn: () => api.request<ImportStatus[]>(`/imports/${kind}`),
-    refetchInterval: (q) =>
-      q.state.data?.some((item) => item.state === "queued") ? 2000 : false,
-  });
-  watch(query.data, (next, previous) => {
-    if (
-      previous?.some((item) => item.state === "queued") &&
-      !next?.some((item) => item.state === "queued")
-    ) {
-      void queryClient.invalidateQueries({ queryKey: [kind] });
-      if (kind === "reviews")
-        void queryClient.invalidateQueries({ queryKey: ["products"] });
-    }
-  });
-  return query;
-}
-const productImports = useImportStatus("products");
-const reviewImports = useImportStatus("reviews");
+const productImports = useImportHistory(() => "products", true);
+const reviewImports = useImportHistory(() => "reviews", true);
 const activeImport = computed(() =>
   reviewImports.data.value?.some((item) => item.state === "queued")
     ? "reviews"

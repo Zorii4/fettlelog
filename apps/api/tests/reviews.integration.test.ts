@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { Client } from "pg";
 import { sql } from "drizzle-orm";
 import { expect, it } from "vitest";
@@ -395,6 +396,53 @@ it("imports partial rows, retains revisions and identity, rejects reassignment a
         expect(revisions.rows).toEqual([
           { publication_kind: "unknown", publication_date: null },
           { publication_kind: "date", publication_date: "2025-01-01" },
+        ]);
+        const productTemplate = await readFile(
+          new URL("../../web/public/templates/products.csv", import.meta.url),
+        );
+        const reviewTemplate = await readFile(
+          new URL("../../web/public/templates/reviews.csv", import.meta.url),
+        );
+        const templatePlan = await db.withWorkspace(workspace, (s) =>
+          previewProducts(s, productTemplate, "products.csv"),
+        );
+        expect(templatePlan.counts).toMatchObject({ created: 1, rejected: 0 });
+        const templateJob = {
+          workspaceId: workspace,
+          operationId: randomUUID(),
+          queueJobId: randomUUID(),
+          generation: 0,
+        };
+        await db.withWorkspace(workspace, async (s) => {
+          await s.execute(
+            sql`INSERT INTO operations(id,workspace_id,queue_job_id,generation,kind,state,total) VALUES(${templateJob.operationId}::uuid,${workspace}::uuid,${templateJob.queueJobId}::uuid,0,'product-import','running',1)`,
+          );
+          await s.execute(
+            sql`UPDATE product_imports SET state='queued',operation_id=${templateJob.operationId}::uuid WHERE id=${templatePlan.id}::uuid`,
+          );
+        });
+        await db.withWorkspace(workspace, (s) => applyImport(s, templateJob));
+        await db.withWorkspace(workspace, (s) =>
+          s.execute(
+            sql`UPDATE operations SET state='completed' WHERE id=${templateJob.operationId}::uuid`,
+          ),
+        );
+        expect((await apply(reviewTemplate)).counts).toMatchObject({
+          created: 1,
+          rejected: 0,
+        });
+        expect((await apply(reviewTemplate)).counts).toMatchObject({
+          created: 0,
+          unchanged: 1,
+          rejected: 0,
+        });
+        const templateReviews = await db.withWorkspace(workspace, (s) =>
+          s.execute(
+            sql`SELECT r.external_id, l.external_id AS product_external_id FROM reviews r JOIN product_listings l ON l.workspace_id=r.workspace_id AND l.product_id=r.product_id WHERE r.workspace_id=${workspace}::uuid AND r.external_id='review-001'`,
+          ),
+        );
+        expect(templateReviews.rows).toEqual([
+          { external_id: "review-001", product_external_id: "000123" },
         ]);
         const isolated = await db.withWorkspace(other, (s) =>
           s.execute(sql`SELECT * FROM reviews`),

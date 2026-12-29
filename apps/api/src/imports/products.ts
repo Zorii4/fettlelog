@@ -19,7 +19,9 @@ type Plan = {
   counts: Record<string, number>;
   state: string;
   expires_at: Date;
+  attributes_number_contract: number | null;
 };
+const numberContract = 1;
 const fingerprint = (value: ProductInput) => stable(value);
 async function existing(scope: WorkspaceScope, ids: string[]) {
   const result = await scope.execute(
@@ -86,12 +88,13 @@ export async function preview(
       .join("")
       .slice(0, 255) || "products.csv";
   const result = await scope.execute(
-    sql`INSERT INTO product_imports(workspace_id,filename,state,rows,errors,counts,baseline) VALUES(${scope.workspaceId}::uuid,${safe},'preview',${JSON.stringify(parsed.rows)}::jsonb,${JSON.stringify(parsed.errors)}::jsonb,${JSON.stringify(counts)}::jsonb,${JSON.stringify(baseline)}::jsonb) RETURNING id,expires_at`,
+    sql`INSERT INTO product_imports(workspace_id,filename,state,rows,errors,counts,baseline,attributes_number_contract) VALUES(${scope.workspaceId}::uuid,${safe},'preview',${JSON.stringify(parsed.rows)}::jsonb,${JSON.stringify(parsed.errors)}::jsonb,${JSON.stringify(counts)}::jsonb,${JSON.stringify(baseline)}::jsonb,${numberContract}) RETURNING id,expires_at`,
   );
   return { ...result.rows[0], counts, errors: parsed.errors };
 }
 async function validPlan(scope: WorkspaceScope, plan: Plan) {
   return (
+    plan.attributes_number_contract === numberContract &&
     stable(
       await existing(
         scope,

@@ -1,13 +1,21 @@
 <script setup lang="ts">
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useImportHistory } from "~/composables/useImportHistory";
 import { problemKey } from "~/utils/problem";
+import { useQueryClient } from "@tanstack/vue-query";
 
 const props = withDefaults(defineProps<{ kind?: "products" | "reviews" }>(), {
   kind: "products",
 });
 const base = computed(() => `/imports/${props.kind}`);
 const api = useApi();
+const session = useSessionStore();
 const queryClient = useQueryClient();
+let mounted = true;
+onBeforeUnmount(() => {
+  mounted = false;
+});
+const currentSession = (revision: number) =>
+  session.authenticated && session.revision === revision;
 const { t } = useI18n();
 const selected = shallowRef<File>();
 const preview = shallowRef<{
@@ -15,34 +23,11 @@ const preview = shallowRef<{
   counts: Record<string, number>;
   errors: Array<{ line: number; id: string; reason: string; fields: string[] }>;
 }>();
-type ImportEntry = {
-  id: string;
-  filename: string;
-  state: string;
-  created_at: string;
-  counts: Record<string, number>;
-  errors: Array<{ line: number; id: string; reason: string; fields: string[] }>;
-};
 const {
   data: history,
   refetch: refresh,
   isError: historyError,
-} = useQuery({
-  queryKey: computed(() => ["imports", props.kind]),
-  queryFn: () => api.request<ImportEntry[]>(base.value),
-  refetchInterval: (query) =>
-    query.state.data?.some((item) => item.state === "queued") ? 2000 : false,
-});
-watch(history, (next, previous) => {
-  if (
-    previous?.some((item) => item.state === "queued") &&
-    !next?.some((item) => item.state === "queued")
-  ) {
-    void queryClient.invalidateQueries({ queryKey: [props.kind] });
-    if (props.kind === "reviews")
-      void queryClient.invalidateQueries({ queryKey: ["products"] });
-  }
-});
+} = useImportHistory(() => props.kind);
 const { locale } = useI18n();
 const timezone = useState(
   "timezone",
@@ -73,6 +58,7 @@ function selectFile(event: Event) {
 }
 async function upload() {
   if (!selected.value) return;
+  const sessionRevision = session.revision;
   const revision = ++selectionRevision;
   const file = selected.value;
   preview.value = undefined;
@@ -85,29 +71,42 @@ async function upload() {
       `${base.value}/preview`,
       body,
     );
+    if (!mounted || !currentSession(sessionRevision)) return;
     if (revision === selectionRevision) preview.value = result;
     await refresh();
   } catch (error) {
-    if (revision === selectionRevision) message.value = t(problemKey(error));
+    if (
+      mounted &&
+      currentSession(sessionRevision) &&
+      revision === selectionRevision
+    )
+      message.value = t(problemKey(error));
   } finally {
-    busy.value = false;
+    if (mounted) busy.value = false;
   }
 }
 async function confirm() {
   if (!preview.value) return;
+  const sessionRevision = session.revision;
+  const kind = props.kind;
   busy.value = true;
   try {
     await api.post(`${base.value}/${preview.value.id}/confirm`);
-    preview.value = undefined;
-    await refresh();
+    if (!currentSession(sessionRevision)) return;
+    if (mounted) preview.value = undefined;
+    await queryClient.invalidateQueries({ queryKey: ["imports", kind] });
+    if (!currentSession(sessionRevision)) return;
+    void queryClient.invalidateQueries({ queryKey: ["products"] });
+    void queryClient.invalidateQueries({ queryKey: ["reviews"] });
   } catch (error: unknown) {
     const status =
       typeof error === "object" && error !== null && "statusCode" in error
         ? error.statusCode
         : undefined;
-    message.value = t(status === 409 ? "importStale" : problemKey(error));
+    if (mounted && currentSession(sessionRevision))
+      message.value = t(status === 409 ? "importStale" : problemKey(error));
   } finally {
-    busy.value = false;
+    if (mounted) busy.value = false;
   }
 }
 function report(
@@ -140,7 +139,14 @@ function report(
           "pros",
           "cons",
         ],
-    ...errors.map((e) => [String(e.line), e.id, e.reason, ...e.fields]),
+    ...errors.map((e) => [
+      String(e.line),
+      e.id,
+      e.reason === "invalid_attribute_number"
+        ? t("invalidAttributeNumber")
+        : e.reason,
+      ...e.fields,
+    ]),
   ];
   const csv = rows
     .map((row) =>
@@ -176,6 +182,7 @@ function report(
     </button>
     <p v-if="message" role="alert">{{ message }}</p>
     <div v-if="preview">
+      <p>{{ t("importPlanned") }}</p>
       <p v-for="key in countKeys" :key="key">
         {{ t(`importCount.${key}`) }}: {{ preview.counts[key] ?? 0 }}
       </p>
@@ -193,9 +200,17 @@ function report(
       <li v-for="item in history" :key="item.id">
         {{ item.filename }} — {{ date(item.created_at) }} —
         {{ t(`importState.${item.state}`) }}
+        <span> · {{ t("importPlanned") }}</span>
         <span v-for="key in countKeys" :key="key">
-          · {{ t(`importCount.${key}`) }}: {{ item.counts[key] ?? 0 }}</span
+          · {{ t(`importCount.${key}`) }}:
+          {{ item.planned_counts[key] ?? 0 }}</span
         >
+        <span v-if="item.saved_counts">
+          · {{ t("importSaved") }}: {{ t("importCount.created") }}:
+          {{ item.saved_counts.created }}, {{ t("importCount.updated") }}:
+          {{ item.saved_counts.updated }}</span
+        >
+        <span v-if="item.requires_new_preview"> · {{ t("importStale") }}</span>
         <button
           v-if="item.errors.length"
           @click="

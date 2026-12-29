@@ -41,9 +41,9 @@ async function login() {
   try {
     await api.post("/auth/login", { password: state.password });
     state.password = "";
-    session.authenticate();
     await $queryClient.cancelQueries();
     clearProtectedCache($queryClient);
+    session.authenticate();
     await query.refetch();
   } catch (error) {
     loginError.value = t(problemKey(error, true));

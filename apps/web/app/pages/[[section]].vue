@@ -23,9 +23,6 @@ const timezone = useState(
   "timezone",
   () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
 );
-onMounted(() => {
-  timezone.value = localStorage.getItem("fettle_timezone") || timezone.value;
-});
 function saveTimezone(event: Event) {
   const value = (event.target as HTMLInputElement).value;
   try {

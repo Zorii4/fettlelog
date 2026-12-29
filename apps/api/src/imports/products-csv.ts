@@ -53,6 +53,44 @@ function validJsonStrings(value: unknown): boolean {
   return true;
 }
 
+// Compare decimal values, not their spelling (e.g. 1.20 and 12e-1).
+function decimalIdentity(source: string): string {
+  const [mantissa = "", exponent = "0"] = source.toLowerCase().split("e");
+  const negative = mantissa.startsWith("-");
+  const unsigned = negative ? mantissa.slice(1) : mantissa;
+  const [whole = "", fraction = ""] = unsigned.split(".");
+  const digits = (whole + fraction).replace(/^0+/, "");
+  if (!digits) return "0";
+  const significant = digits.replace(/0+$/, "");
+  const power =
+    Number(exponent) - fraction.length + digits.length - significant.length;
+  return `${negative ? "-" : ""}${significant}e${power}`;
+}
+
+function validJsonNumbers(source: string): boolean {
+  const number = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+  for (let i = 0; i < source.length; i++) {
+    if (source[i] === '"') {
+      for (i++; i < source.length && source[i] !== '"'; i++) {
+        if (source[i] === "\\") i++;
+      }
+    } else if (source[i] === "-" || /\d/.test(source[i]!)) {
+      number.lastIndex = i;
+      const token = number.exec(source)?.[0];
+      if (!token) return false;
+      const value = Number(token);
+      if (
+        !Number.isFinite(value) ||
+        (Number.isInteger(value) && !Number.isSafeInteger(value)) ||
+        decimalIdentity(token) !== decimalIdentity(String(value))
+      )
+        return false;
+      i = number.lastIndex - 1;
+    }
+  }
+  return true;
+}
+
 // All inputs are bounded before parsing. No original file is retained.
 export function parseProductsCsv(bytes: Uint8Array): ParsedProducts {
   if (bytes.byteLength > 25 * 1024 * 1024) throw new Error("file_too_large");
@@ -112,11 +150,17 @@ export function parseProductsCsv(bytes: Uint8Array): ParsedProducts {
     if (fields.some((v) => v.includes("\0"))) reason = "invalid_character";
     if (attributesJson) {
       try {
-        const value: unknown = JSON.parse(attributesJson);
+        const value: unknown = JSON.parse(
+          attributesJson,
+          (_key, item: unknown) =>
+            typeof item === "number" && Object.is(item, -0) ? 0 : item,
+        );
         if (!value || typeof value !== "object" || Array.isArray(value))
           throw new Error();
         if (!validJsonStrings(value)) throw new Error();
-        attributes = value as Record<string, unknown>;
+        if (!validJsonNumbers(attributesJson))
+          reason = "invalid_attribute_number";
+        else attributes = value as Record<string, unknown>;
       } catch {
         reason = "invalid_attributes";
       }

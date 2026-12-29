@@ -19,6 +19,10 @@ export default withNuxt(
     files: ["**/*.ts"],
   })),
   {
+    files: ["apps/web/**/*.vue"],
+    rules: { "vue/html-self-closing": ["error", { html: { void: "always" } }] },
+  },
+  {
     files: ["apps/api/**/*.ts"],
     rules: {
       "@typescript-eslint/no-extraneous-class": [

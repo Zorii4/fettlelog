@@ -82,3 +82,43 @@ good,Valid,,,,,,"{""emoji"": ""\ud83d\ude00""}"`),
     "invalid_attributes",
   ]);
 });
+
+it("preserves decimal values and rejects unsafe numbers in individual rows", () => {
+  const row = (id: string, json: string) =>
+    `${id},Product,,,,,,"${json.replaceAll('"', '""')}"`;
+  const valid =
+    '{"nested":[0.1,1.20,12e-1,5e-324,-0,9007199254740991,-9007199254740991],"string":"9007199254740993 1e400","zero":0e9999}';
+  const bad = [
+    '{"n":9007199254740992}',
+    '{"n":-9007199254740993}',
+    '{"n":1e400}',
+    '{"n":1e-400}',
+    '{"n":1.0000000000000001}',
+    '{"n":[{"value":9007199254740993}]}',
+    '{"n":9007199254740993,"n":1}',
+    '{"n":1e20}',
+  ];
+  const parsed = parseProductsCsv(
+    csv(
+      [
+        row("good", valid),
+        ...bad.map((v, i) => row(`bad${i}`, v)),
+        row("last", '{"n":1e-7}'),
+      ].join("\n"),
+    ),
+  );
+  expect(parsed.rows.map((r) => r.product.externalId)).toEqual([
+    "good",
+    "last",
+  ]);
+  expect(parsed.errors).toHaveLength(bad.length);
+  expect(
+    parsed.errors.every((e) => e.reason === "invalid_attribute_number"),
+  ).toBe(true);
+  const attributes = parsed.rows[0]!.product.attributes!;
+  expect(attributes.string).toBe("9007199254740993 1e400");
+  expect(attributes.nested).toEqual([
+    0.1, 1.2, 1.2, 5e-324, 0, 9007199254740991, -9007199254740991,
+  ]);
+  expect(Object.is((attributes.nested as number[])[4], -0)).toBe(false);
+});

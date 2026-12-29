@@ -38,9 +38,12 @@ export function useApi() {
     }
   }
   async function post<T>(path: string, body?: object): Promise<T> {
+    const revision = session.revision;
     const { csrfToken } = await request<{ csrfToken: string }>("/auth/csrf", {
       headers: { "X-CSRF-Recovery": "1" },
     });
+    if (revision !== session.revision)
+      throw new DOMException("Session changed", "AbortError");
     return request<T>(path, {
       method: "POST",
       headers: { "X-CSRF-Token": csrfToken },

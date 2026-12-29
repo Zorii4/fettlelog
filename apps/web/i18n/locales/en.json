@@ -37,6 +37,7 @@
   "previewImport": "Preview import",
   "confirmImport": "Confirm import",
   "errorReport": "Download error report",
+  "invalidAttributeNumber": "A number in attributes cannot be saved without losing precision or is outside the allowed range.",
   "importHistory": "Import history",
   "refreshImport": "Refresh",
   "importError": "Could not read the file",
@@ -122,5 +123,7 @@
     "legacyDate": "The original date format is unknown; the stored time is shown.",
     "dateUnknown": "(format unknown)"
   },
-  "importInProgress": "Import in progress"
+  "importInProgress": "Import in progress",
+  "importPlanned": "Planned",
+  "importSaved": "Saved"
 }
