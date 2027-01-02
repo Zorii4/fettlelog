@@ -1,0 +1,1516 @@
+{
+  "version": "1.0.1",
+  "language": "ru",
+  "domains": [
+    {
+      "id": "quality",
+      "label": "Product Quality"
+    },
+    {
+      "id": "experience",
+      "label": "Customer Experience"
+    },
+    {
+      "id": "catalog",
+      "label": "Catalog Quality"
+    }
+  ],
+  "issueTypes": [
+    {
+      "id": "quality.fastener_failure",
+      "domain": "quality",
+      "labels": {
+        "ru": "Неисправность застёжек",
+        "en": "Fastener failure"
+      },
+      "definition": "Нарушение работы элемента застёгивания, закрывания, фиксации или удержания частей изделия в предусмотренном положении; не любые крепёжные детали корпуса.",
+      "examples": [
+        "Через неделю сломалась молния",
+        "Липучка перестала держать",
+        "Защёлка контейнера не фиксируется"
+      ],
+      "exclusions": [
+        "Кнопка включения не работает → quality.functional_failure",
+        "Застёжка исправна, но неудобно расположена → experience.usability_difficulty",
+        "Не нравится дизайн пряжки → opinion"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.fastener_failure.r1",
+          "ru": "Проверить качество и соответствие характеристик застёжек.",
+          "en": "Inspect fastener quality and suitability."
+        },
+        {
+          "id": "quality.fastener_failure.r2",
+          "ru": "Проверить установку, фиксацию и работу застёжек при повторном использовании.",
+          "en": "Inspect fastener installation, attachment and performance during repeated use."
+        }
+      ]
+    },
+    {
+      "id": "quality.seam_failure",
+      "domain": "quality",
+      "labels": {
+        "ru": "Нарушение целостности швов",
+        "en": "Seam failure"
+      },
+      "definition": "Нарушение целостности или прочности соединительного шва изделия, включая швейные и аналогичные швы гибких материалов.",
+      "examples": [
+        "Разошёлся боковой шов брюк",
+        "Лямка оторвалась по шву",
+        "Разошёлся сварной шов матраса"
+      ],
+      "exclusions": [
+        "Шов кривой, но прочный → quality.surface_defect",
+        "Ткань порвалась посередине → quality.structural_damage, либо quality.material_degradation при описанной деградации",
+        "Вода просачивается через неповреждённый шов → quality.leakage"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.seam_failure.r1",
+          "ru": "Проверить технологию соединения материалов и качество швов.",
+          "en": "Review material joining processes and seam workmanship."
+        },
+        {
+          "id": "quality.seam_failure.r2",
+          "ru": "Проверить прочность швов при эксплуатационных нагрузках.",
+          "en": "Assess seam strength under intended operating loads."
+        }
+      ]
+    },
+    {
+      "id": "quality.material_degradation",
+      "domain": "quality",
+      "labels": {
+        "ru": "Деградация материала",
+        "en": "Material degradation"
+      },
+      "definition": "Нежелательное ухудшение физических свойств материала при использовании, хранении или уходе; не исходное субъективно нежелательное свойство.",
+      "examples": [
+        "После стирки ткань села",
+        "Появились катышки",
+        "Резина потеряла эластичность",
+        "Металл начал ржаветь",
+        "Материал начал крошиться"
+      ],
+      "exclusions": [
+        "Корпус треснул при использовании → quality.structural_damage",
+        "Краска выцвела → quality.color_degradation",
+        "Вместо кожи кожзам → catalog.material_mismatch",
+        "Ткань колется при носке → experience.discomfort"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.material_degradation.r1",
+          "ru": "Проверить характеристики материалов и их соответствие условиям эксплуатации.",
+          "en": "Review material properties and suitability for intended operating conditions."
+        },
+        {
+          "id": "quality.material_degradation.r2",
+          "ru": "Проверить устойчивость материалов к износу, уходу и предусмотренным воздействиям.",
+          "en": "Assess material resistance to wear, care procedures and intended exposures."
+        }
+      ]
+    },
+    {
+      "id": "quality.structural_damage",
+      "domain": "quality",
+      "labels": {
+        "ru": "Повреждение конструкции",
+        "en": "Structural damage"
+      },
+      "definition": "Физическое нарушение целостности, формы или прочности конструкции либо её компонентов, если не подходит более специфичный тип; при явно указанном общем повреждении при получении применяется damaged_on_arrival.",
+      "examples": [
+        "Корпус треснул через неделю",
+        "Сломалась ручка кастрюли",
+        "Ножка стула деформировалась",
+        "Сломалось колесо чемодана",
+        "На корпусе трещина"
+      ],
+      "exclusions": [
+        "Стекло пришло разбитым → experience.damaged_on_arrival",
+        "Разошёлся шов → quality.seam_failure",
+        "Сломалась молния → quality.fastener_failure",
+        "Царапины без нарушения конструкции → quality.surface_defect",
+        "Механизм заклинило без описанной поломки → quality.functional_failure"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.structural_damage.r1",
+          "ru": "Проверить прочность конструкции и компонентов при предусмотренных нагрузках.",
+          "en": "Inspect structural and component strength under intended loads."
+        },
+        {
+          "id": "quality.structural_damage.r2",
+          "ru": "Проверить соединения и целостность конструкции при контроле готовых изделий.",
+          "en": "Inspect structural joints and integrity during finished product quality control."
+        }
+      ]
+    },
+    {
+      "id": "quality.functional_failure",
+      "domain": "quality",
+      "labels": {
+        "ru": "Функциональный отказ",
+        "en": "Functional failure"
+      },
+      "definition": "Полная или периодическая неработоспособность любой предусмотренной функции изделия, включая дополнительные; не снижение эффективности работающей функции. Отказ функции при подключении к целевому устройству без явного сообщения о несовместимости также относится сюда; сам отказ не доказывает несовместимость.",
+      "examples": [
+        "Чайник перестал включаться",
+        "Не работает отжим",
+        "Насос периодически отключается сам",
+        "Аккумулятор вообще не заряжается",
+        "Механизм регулировки заклинило",
+        "Адаптер вообще не работает",
+        "Подключил к своему телефону этой модели, но зарядка не идёт"
+      ],
+      "exclusions": [
+        "Пылесос слабо всасывает → quality.poor_performance",
+        "Быстро разряжается → quality.battery_runtime",
+        "Сломалась застёжка → quality.fastener_failure",
+        "Заявленного таймера вообще нет → catalog.specification_mismatch",
+        "Работает с другими телефонами, но не с заявленной моделью → catalog.compatibility_mismatch",
+        "Явно сообщена несовместимость с заявленным устройством или стандартом → catalog.compatibility_mismatch; не дублировать отказом той же функции"
+      ],
+      "serious": true,
+      "recommendations": [
+        {
+          "id": "quality.functional_failure.r1",
+          "ru": "Проверить работу соответствующей функции и связанных компонентов.",
+          "en": "Inspect operation of the affected function and associated components."
+        },
+        {
+          "id": "quality.functional_failure.r2",
+          "ru": "Проверить полноту функциональных испытаний готовых изделий.",
+          "en": "Review coverage of finished product functional testing."
+        },
+        {
+          "id": "quality.functional_failure.r3",
+          "ru": "Проверить стабильность работы при повторных циклах использования.",
+          "en": "Assess functional reliability over repeated operating cycles."
+        }
+      ]
+    },
+    {
+      "id": "quality.poor_performance",
+      "domain": "quality",
+      "labels": {
+        "ru": "Недостаточная эффективность",
+        "en": "Poor performance"
+      },
+      "definition": "Недостаточная результативность, производительность или эффективность предусмотренной функции, которая выполняется, но не обеспечивает ожидаемого практического результата.",
+      "examples": [
+        "Пылесос плохо собирает пыль",
+        "Термос быстро теряет тепло",
+        "Нож плохо режет",
+        "Полотенце почти не впитывает воду",
+        "Клей плохо склеивает детали"
+      ],
+      "exclusions": [
+        "Вентилятор вообще не вращается → quality.functional_failure",
+        "Наушники быстро разряжаются → quality.battery_runtime",
+        "Хотелось бы более мощный вентилятор → opinion",
+        "На корпусе указана мощность меньше заявленной → catalog.specification_mismatch"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.poor_performance.r1",
+          "ru": "Проверить фактическую эффективность товара в предусмотренных условиях.",
+          "en": "Assess actual product performance under intended conditions of use."
+        },
+        {
+          "id": "quality.poor_performance.r2",
+          "ru": "Проверить критерии результативности при испытаниях и контроле качества.",
+          "en": "Review performance acceptance criteria during testing and quality control."
+        },
+        {
+          "id": "quality.poor_performance.r3",
+          "ru": "Сопоставить результаты испытаний с заявленными характеристиками.",
+          "en": "Compare test results with advertised performance characteristics."
+        }
+      ]
+    },
+    {
+      "id": "quality.battery_runtime",
+      "domain": "quality",
+      "labels": {
+        "ru": "Недостаточная автономность",
+        "en": "Insufficient battery runtime"
+      },
+      "definition": "Недостаточная продолжительность работы от батареи или аккумулятора либо нежелательно быстрый разряд при использовании или хранении.",
+      "examples": [
+        "Наушников хватает только на час",
+        "За ночь теряет половину заряда",
+        "Через месяц автономность ухудшилась",
+        "Обещали восемь часов, работают два"
+      ],
+      "exclusions": [
+        "Вообще не заряжается → quality.functional_failure",
+        "Зарядка занимает слишком много времени → quality.poor_performance",
+        "Аккумулятор вздулся → quality.structural_damage и независимая проверка safety",
+        "На маркировке ёмкость меньше заявленной → catalog.specification_mismatch"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.battery_runtime.r1",
+          "ru": "Проверить фактическую ёмкость и состояние источников питания.",
+          "en": "Inspect actual power source capacity and condition."
+        },
+        {
+          "id": "quality.battery_runtime.r2",
+          "ru": "Проверить энергопотребление в рабочих режимах и ожидании.",
+          "en": "Assess power consumption during operation and standby."
+        },
+        {
+          "id": "quality.battery_runtime.r3",
+          "ru": "Сопоставить измеренную автономность с заявленными характеристиками.",
+          "en": "Compare measured battery runtime with advertised specifications."
+        }
+      ]
+    },
+    {
+      "id": "quality.leakage",
+      "domain": "quality",
+      "labels": {
+        "ru": "Нарушение герметичности",
+        "en": "Leakage"
+      },
+      "definition": "Нежелательное проникновение или выход жидкости либо газа через изделие, соединения, оболочку, ёмкость или уплотнения, которые должны предотвращать такое проникновение или выход.",
+      "examples": [
+        "Термос протекает через крышку",
+        "Матрас спускает воздух",
+        "В водонепроницаемые часы попадает вода",
+        "Дождевик промокает насквозь"
+      ],
+      "exclusions": [
+        "Конденсат на холодной бутылке → не leakage",
+        "Разошёлся шов, через него выходит воздух → quality.seam_failure",
+        "Треснул корпус, через трещину течёт вода → quality.structural_damage, если утечка лишь следствие",
+        "Термос быстро теряет тепло без утечки → quality.poor_performance"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.leakage.r1",
+          "ru": "Проверить герметичность изделия, соединений и уплотнений.",
+          "en": "Inspect product seals, joints and overall leak-tightness."
+        },
+        {
+          "id": "quality.leakage.r2",
+          "ru": "Проверить испытания на герметичность в предусмотренных условиях.",
+          "en": "Review leak-tightness testing under intended operating conditions."
+        },
+        {
+          "id": "quality.leakage.r3",
+          "ru": "Проверить состояние и установку элементов герметизации.",
+          "en": "Inspect condition and installation of sealing components."
+        }
+      ]
+    },
+    {
+      "id": "quality.color_degradation",
+      "domain": "quality",
+      "labels": {
+        "ru": "Деградация цвета и окраски",
+        "en": "Color degradation"
+      },
+      "definition": "Нежелательное изменение, потеря или нестойкость цвета, окраски либо декоративного цветного покрытия.",
+      "examples": [
+        "Футболка выцвела после стирки",
+        "Через месяц облезла краска",
+        "Джинсы окрашивают другие вещи",
+        "Пластик пожелтел на солнце"
+      ],
+      "exclusions": [
+        "Цвет отличается от фото → catalog.appearance_mismatch",
+        "Не нравится оттенок → opinion",
+        "На новом изделии краска нанесена неравномерно → quality.surface_defect",
+        "Разрушается нецветное защитное покрытие → quality.material_degradation при описанной деградации"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.color_degradation.r1",
+          "ru": "Проверить стойкость красителей, окраски и декоративных покрытий.",
+          "en": "Inspect durability of dyes, paint and decorative coatings."
+        },
+        {
+          "id": "quality.color_degradation.r2",
+          "ru": "Проверить устойчивость цвета к предусмотренным условиям использования и ухода.",
+          "en": "Assess color stability under intended use and care conditions."
+        }
+      ]
+    },
+    {
+      "id": "quality.unpleasant_odor",
+      "domain": "quality",
+      "labels": {
+        "ru": "Неприятный запах",
+        "en": "Unpleasant odor"
+      },
+      "definition": "Нежелательный, неприятный, чрезмерный или неожиданный запах товара, материалов или содержимого, о котором сообщено как о конкретном недостатке.",
+      "examples": [
+        "Обувь сильно пахнет резиной",
+        "Резкий химический запах не выветривается",
+        "Матрас неприятно пахнет неделю",
+        "После включения пахнет горелой проводкой"
+      ],
+      "exclusions": [
+        "Духи слишком сладкие для меня → opinion",
+        "Молоко испорчено, пахнет кислым → quality.spoilage",
+        "Видимая плесень → quality.contamination или quality.spoilage по контексту",
+        "Один запах не доказывает токсичность или порчу"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.unpleasant_odor.r1",
+          "ru": "Проверить запах материалов, компонентов и готового изделия.",
+          "en": "Inspect odors associated with materials, components and finished products."
+        },
+        {
+          "id": "quality.unpleasant_odor.r2",
+          "ru": "Проверить условия производства, упаковки и хранения, которые могут влиять на запах.",
+          "en": "Review production, packaging and storage conditions that may affect odor."
+        }
+      ]
+    },
+    {
+      "id": "quality.contamination",
+      "domain": "quality",
+      "labels": {
+        "ru": "Загрязнение",
+        "en": "Contamination"
+      },
+      "definition": "Наличие нежелательных посторонних веществ, загрязнений, биологических загрязнителей или предметов на поверхности товара либо внутри него.",
+      "examples": [
+        "На одежде грязные пятна",
+        "В контейнере пыль",
+        "В банке крема волос",
+        "В крупе насекомые",
+        "В хлебе стекло",
+        "На сумке плесень"
+      ],
+      "exclusions": [
+        "Следы застывшего клея после обработки → quality.surface_defect",
+        "Запах плесени без наблюдаемого загрязнения → quality.unpleasant_odor",
+        "Металл ржавеет → quality.material_degradation",
+        "Заплесневелый хлеб как признак порчи → quality.spoilage"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.contamination.r1",
+          "ru": "Проверить чистоту материалов, компонентов и готовых изделий.",
+          "en": "Inspect cleanliness of materials, components and finished products."
+        },
+        {
+          "id": "quality.contamination.r2",
+          "ru": "Проверить условия обращения с товаром при производстве, упаковке и хранении.",
+          "en": "Review product handling during production, packaging and storage."
+        },
+        {
+          "id": "quality.contamination.r3",
+          "ru": "Проверить процедуры контроля загрязнений и посторонних включений.",
+          "en": "Review contamination and foreign material inspection procedures."
+        }
+      ]
+    },
+    {
+      "id": "quality.overheating",
+      "domain": "quality",
+      "labels": {
+        "ru": "Перегрев",
+        "en": "Overheating"
+      },
+      "definition": "Нежелательное чрезмерное нагревание товара или компонентов, выходящее по сообщению покупателя за пределы ожидаемого поведения при использовании или хранении.",
+      "examples": [
+        "Телефон слишком сильно нагревается при зарядке",
+        "Ноутбук перегревается при обычной работе",
+        "Фен отключается от перегрева",
+        "Ручка кастрюли чрезмерно нагревается"
+      ],
+      "exclusions": [
+        "Утюг нагревается при глажке → нет жалобы",
+        "Ноутбук немного тёплый → нет жалобы",
+        "Обогреватель недостаточно греет → quality.poor_performance",
+        "Дым без описанного перегрева → не предполагать overheating, проверить safety"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.overheating.r1",
+          "ru": "Проверить температурные характеристики в предусмотренных режимах.",
+          "en": "Assess temperature characteristics under intended operating conditions."
+        },
+        {
+          "id": "quality.overheating.r2",
+          "ru": "Проверить конструкцию теплоотвода и температурного контроля.",
+          "en": "Review heat dissipation and temperature control design."
+        },
+        {
+          "id": "quality.overheating.r3",
+          "ru": "Проверить процедуры температурных испытаний и контроля качества.",
+          "en": "Review thermal testing and quality control procedures."
+        }
+      ]
+    },
+    {
+      "id": "quality.electrical_hazard",
+      "domain": "quality",
+      "labels": {
+        "ru": "Электрическая опасность",
+        "en": "Electrical hazard"
+      },
+      "definition": "Сообщённое нежелательное электрическое явление или нарушение состояния электрических компонентов, указывающее на возможную электрическую опасность.",
+      "examples": [
+        "Корпус стиральной машины бьёт током",
+        "Вилка сильно искрит во время работы",
+        "Оголены токоведущие жилы",
+        "Покупатель сообщает о коротком замыкании"
+      ],
+      "exclusions": [
+        "Зарядка перестала работать → quality.functional_failure",
+        "Корпус сильно нагревается → quality.overheating",
+        "Одежда электризуется → не electrical_hazard",
+        "Опровергнутое опасение удара током → нет жалобы"
+      ],
+      "serious": true,
+      "recommendations": [
+        {
+          "id": "quality.electrical_hazard.r1",
+          "ru": "Организовать квалифицированную проверку электрической безопасности изделия.",
+          "en": "Arrange a qualified assessment of product electrical safety."
+        },
+        {
+          "id": "quality.electrical_hazard.r2",
+          "ru": "Проверить конструкцию электрических компонентов, соединений и изоляции на соответствие применимым требованиям.",
+          "en": "Review electrical component design, connections and insulation against applicable safety requirements."
+        },
+        {
+          "id": "quality.electrical_hazard.r3",
+          "ru": "Проверить процедуры электрических испытаний готовых изделий.",
+          "en": "Review finished product electrical safety testing procedures."
+        }
+      ]
+    },
+    {
+      "id": "quality.sharp_edges",
+      "domain": "quality",
+      "labels": {
+        "ru": "Острые края",
+        "en": "Sharp edges"
+      },
+      "definition": "Нежелательные острые края, выступы, заусенцы или другие элементы поверхности, острота которых не является предусмотренной функциональной характеристикой.",
+      "examples": [
+        "На ручке острые заусенцы",
+        "У корпуса слишком острый край",
+        "Из обивки торчит острая проволока",
+        "Порезался об острый край крышки"
+      ],
+      "exclusions": [
+        "Поверхность шероховатая, но не острая → quality.surface_defect",
+        "Нож хорошо заточен → positive opinion",
+        "Нож плохо режет → quality.poor_performance"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.sharp_edges.r1",
+          "ru": "Проверить качество обработки краёв, выступов и соединений.",
+          "en": "Inspect finishing quality of edges, protrusions and joints."
+        },
+        {
+          "id": "quality.sharp_edges.r2",
+          "ru": "Проверить наличие нежелательных заусенцев и острых элементов при контроле готовых изделий.",
+          "en": "Inspect finished products for unintended burrs and sharp elements."
+        },
+        {
+          "id": "quality.sharp_edges.r3",
+          "ru": "Проверить безопасность доступных пользователю поверхностей и элементов.",
+          "en": "Assess safety of user-accessible surfaces and components."
+        }
+      ]
+    },
+    {
+      "id": "quality.adverse_reaction",
+      "domain": "quality",
+      "labels": {
+        "ru": "Неблагоприятная реакция организма",
+        "en": "Adverse reaction"
+      },
+      "definition": "Сообщение о нежелательной физиологической реакции или симптомах, которые покупатель связывает с контактом, употреблением или использованием товара; не диагноз и не установленная причинность.",
+      "examples": [
+        "После крема появилась сыпь",
+        "После употребления появилась тошнота",
+        "От запаха заболела голова",
+        "После средства отекло лицо"
+      ],
+      "exclusions": [
+        "Ботинки натирают, обычные мозоли → experience.discomfort",
+        "Порез острым краем → quality.sharp_edges",
+        "Ожог от перегретого корпуса → quality.overheating",
+        "Боялась аллергии, но реакции не было → нет жалобы"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.adverse_reaction.r1",
+          "ru": "Проверить состав, материалы и компоненты, контактирующие с пользователем.",
+          "en": "Review ingredients, materials and components that contact users."
+        },
+        {
+          "id": "quality.adverse_reaction.r2",
+          "ru": "Проверить сведения о составе, предупреждениях и ограничениях использования.",
+          "en": "Review ingredient information, warnings and usage restrictions."
+        },
+        {
+          "id": "quality.adverse_reaction.r3",
+          "ru": "При необходимости организовать квалифицированную оценку сообщений о реакциях.",
+          "en": "Arrange qualified assessment of reported adverse reactions where appropriate."
+        }
+      ]
+    },
+    {
+      "id": "quality.surface_defect",
+      "domain": "quality",
+      "labels": {
+        "ru": "Дефект поверхности",
+        "en": "Surface defect"
+      },
+      "definition": "Нежелательный физический недостаток поверхности изделия или её обработки, не нарушающий целостность конструкции и не подпадающий под более специфичный тип.",
+      "examples": [
+        "Краска нанесена с пузырями",
+        "На дереве неровности",
+        "Следы застывшего клея",
+        "На корпусе царапины",
+        "Дефекты литья на поверхности"
+      ],
+      "exclusions": [
+        "Пришёл с царапинами → experience.damaged_on_arrival",
+        "Корпус треснул → quality.structural_damage",
+        "Краска облезла при использовании → quality.color_degradation",
+        "Масляные загрязнения → quality.contamination",
+        "Острые заусенцы → quality.sharp_edges"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.surface_defect.r1",
+          "ru": "Проверить качество обработки и отделки поверхности изделия.",
+          "en": "Inspect product surface processing and finishing quality."
+        },
+        {
+          "id": "quality.surface_defect.r2",
+          "ru": "Проверить критерии визуального контроля поверхности готовых изделий.",
+          "en": "Review visual surface inspection criteria for finished products."
+        }
+      ]
+    },
+    {
+      "id": "quality.excessive_noise",
+      "domain": "quality",
+      "labels": {
+        "ru": "Чрезмерный или посторонний шум",
+        "en": "Excessive noise"
+      },
+      "definition": "Нежелательный чрезмерный или посторонний шум при использовании изделия, воспринимаемый покупателем как конкретный недостаток работы или конструкции.",
+      "examples": [
+        "Вентилятор сильно гудит",
+        "Кресло скрипит",
+        "Дверца дребезжит",
+        "В колонках постоянный фоновый треск",
+        "Обувь сильно скрипит"
+      ],
+      "exclusions": [
+        "Наушники слишком тихие → quality.poor_performance",
+        "Не нравится тембр → opinion",
+        "Боялся шума, но работает тихо → нет жалобы"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "quality.excessive_noise.r1",
+          "ru": "Проверить уровень и характер шума в предусмотренных режимах.",
+          "en": "Assess product noise levels and characteristics under intended operating conditions."
+        },
+        {
+          "id": "quality.excessive_noise.r2",
+          "ru": "Проверить состояние и фиксацию движущихся и соединённых компонентов, если применимо.",
+          "en": "Inspect condition and attachment of moving and joined components where applicable."
+        },
+        {
+          "id": "quality.excessive_noise.r3",
+          "ru": "Проверить критерии допустимого шума при контроле готовых изделий.",
+          "en": "Review acceptable noise criteria during finished product quality control."
+        }
+      ]
+    },
+    {
+      "id": "quality.spoilage",
+      "domain": "quality",
+      "labels": {
+        "ru": "Порча продукта",
+        "en": "Product spoilage"
+      },
+      "definition": "Сообщённая нежелательная порча содержимого, сопровождающаяся ухудшением его состояния, стабильности или пригодности вследствие описанных признаков порчи; без определения биологической или химической причины.",
+      "examples": [
+        "Молоко скисло до окончания срока",
+        "Хлеб заплесневел",
+        "Орехи прогоркли",
+        "Овощи гнилые",
+        "Крем испортился, изменились запах и консистенция"
+      ],
+      "exclusions": [
+        "Посторонний предмет в банке → quality.contamination",
+        "Крем неприятно пахнет без признаков порчи → quality.unpleasant_odor",
+        "Получен просроченный товар без признаков порчи → experience.expired_product",
+        "Не нравится вкус → opinion"
+      ],
+      "serious": true,
+      "recommendations": [
+        {
+          "id": "quality.spoilage.r1",
+          "ru": "Проверить стабильность продукта и обоснованность срока годности.",
+          "en": "Review product stability and the basis for its stated shelf life."
+        },
+        {
+          "id": "quality.spoilage.r2",
+          "ru": "Проверить условия хранения, транспортировки и обращения с товаром.",
+          "en": "Review product storage, transportation and handling conditions."
+        },
+        {
+          "id": "quality.spoilage.r3",
+          "ru": "Проверить целостность и защитные свойства упаковки.",
+          "en": "Inspect packaging integrity and protective properties."
+        }
+      ]
+    },
+    {
+      "id": "experience.packaging_damage",
+      "domain": "experience",
+      "labels": {
+        "ru": "Повреждение упаковки",
+        "en": "Packaging damage"
+      },
+      "definition": "Физическое повреждение транспортной или индивидуальной упаковки, нарушение её целостности или предусмотренного закрытого состояния.",
+      "examples": [
+        "Коробка сильно помята",
+        "Пакет порван",
+        "Упаковка раздавлена, товар цел",
+        "Защитная пломба сорвана"
+      ],
+      "exclusions": [
+        "Нет защитной упаковки → experience.insufficient_packaging",
+        "Коробка цела, товар разбит при получении → experience.damaged_on_arrival",
+        "Не нравится дизайн коробки → opinion"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.packaging_damage.r1",
+          "ru": "Проверить прочность и целостность упаковки.",
+          "en": "Inspect packaging strength and integrity."
+        },
+        {
+          "id": "experience.packaging_damage.r2",
+          "ru": "Проверить условия обращения с упакованными товарами при хранении и транспортировке.",
+          "en": "Review packaged product handling during storage and transportation."
+        }
+      ]
+    },
+    {
+      "id": "experience.insufficient_packaging",
+      "domain": "experience",
+      "labels": {
+        "ru": "Недостаточная защитная упаковка",
+        "en": "Insufficient packaging"
+      },
+      "definition": "Отсутствие или недостаточность упаковки, защитных материалов либо способов фиксации, о которых покупатель сообщает как о недостатке защиты товара.",
+      "examples": [
+        "Вазу прислали без защитного материала",
+        "Товар болтался в коробке",
+        "Хрупкое изделие в тонком пакете",
+        "Отсутствовали защитные вставки"
+      ],
+      "exclusions": [
+        "Коробка порвана → experience.packaging_damage",
+        "Изделие разбито, об упаковке ничего не сказано → experience.damaged_on_arrival",
+        "Не нравится дизайн упаковки → opinion"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.insufficient_packaging.r1",
+          "ru": "Проверить соответствие защитной упаковки характеристикам и уязвимости товара.",
+          "en": "Review protective packaging suitability for product characteristics and vulnerability."
+        },
+        {
+          "id": "experience.insufficient_packaging.r2",
+          "ru": "Проверить фиксацию, амортизацию и защиту внутри упаковки.",
+          "en": "Inspect product restraint, cushioning and protective measures."
+        },
+        {
+          "id": "experience.insufficient_packaging.r3",
+          "ru": "Проверить устойчивость упакованного товара к предусмотренной транспортировке.",
+          "en": "Assess packaged product resistance to intended transportation conditions."
+        }
+      ]
+    },
+    {
+      "id": "experience.damaged_on_arrival",
+      "domain": "experience",
+      "labels": {
+        "ru": "Повреждение товара при получении",
+        "en": "Damaged on arrival"
+      },
+      "definition": "Физическое повреждение товара при получении, распаковке или первоначальном осмотре до эксплуатации, если оно не покрывается более специфичным типом; для общих структурных и косметических повреждений при получении приоритет у этого типа.",
+      "examples": [
+        "Пришла разбитая кружка",
+        "При распаковке обнаружена трещина корпуса",
+        "Товар пришёл с царапинами",
+        "Получена погнутая ножка"
+      ],
+      "exclusions": [
+        "Корпус треснул через неделю → quality.structural_damage",
+        "Царапины без указания момента получения → quality.surface_defect",
+        "Пришла куртка со сломанной молнией → quality.fastener_failure",
+        "Новый чайник не включается → quality.functional_failure",
+        "Повреждена только коробка → experience.packaging_damage"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.damaged_on_arrival.r1",
+          "ru": "Проверить состояние изделий перед упаковкой и отгрузкой.",
+          "en": "Inspect product condition before packaging and dispatch."
+        },
+        {
+          "id": "experience.damaged_on_arrival.r2",
+          "ru": "Проверить защитные свойства упаковки и фиксацию товара.",
+          "en": "Review packaging protection and product restraint methods."
+        },
+        {
+          "id": "experience.damaged_on_arrival.r3",
+          "ru": "Изучить условия хранения, транспортировки и обращения с товаром до получения.",
+          "en": "Review storage, transportation and handling before receipt."
+        }
+      ]
+    },
+    {
+      "id": "experience.incomplete_package",
+      "domain": "experience",
+      "labels": {
+        "ru": "Неполная комплектация",
+        "en": "Incomplete package"
+      },
+      "definition": "Отсутствие предусмотренных компонентов, принадлежностей, элементов комплекта либо недостаточное число единиц в полученном комплекте.",
+      "examples": [
+        "Не хватает винтов для сборки",
+        "Вместо шести тарелок пять",
+        "Нет предусмотренного пульта",
+        "Нет заявленного зарядного устройства"
+      ],
+      "exclusions": [
+        "Прислали другую модель → experience.wrong_item",
+        "Зарядка есть, но не работает → quality.functional_failure",
+        "Хотелось бы чехол, не предусмотренный комплектом → opinion",
+        "Нет необходимой инструкции → experience.instruction_quality",
+        "Масса содержимого меньше заявленной → catalog.specification_mismatch"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.incomplete_package.r1",
+          "ru": "Проверить соответствие состава комплекта заявленной комплектации.",
+          "en": "Verify package contents against stated product configuration."
+        },
+        {
+          "id": "experience.incomplete_package.r2",
+          "ru": "Проверить комплектование и контроль полноты перед упаковкой.",
+          "en": "Review packing procedures and completeness checks before sealing."
+        },
+        {
+          "id": "experience.incomplete_package.r3",
+          "ru": "Проверить идентификацию и подсчёт компонентов.",
+          "en": "Review component identification and counting procedures."
+        }
+      ]
+    },
+    {
+      "id": "experience.wrong_item",
+      "domain": "experience",
+      "labels": {
+        "ru": "Получен другой товар",
+        "en": "Wrong item received"
+      },
+      "definition": "Получен товар, модель, вариант или компонент комплекта, не соответствующий позиции, которую, по сообщению покупателя, он заказал.",
+      "examples": [
+        "Заказал чайник, прислали кофеварку",
+        "Прислали другую модель",
+        "Заказал размер 48, получил 46",
+        "Заказал синий, прислали красный",
+        "Вместо левой детали положили правую"
+      ],
+      "exclusions": [
+        "Размер заказанный, но маломерит → catalog.size_mismatch",
+        "Заказанный цвет отличается от фото → catalog.appearance_mismatch",
+        "Четыре предмета вместо пяти → experience.incomplete_package"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.wrong_item.r1",
+          "ru": "Проверить идентификацию и маркировку моделей и вариантов.",
+          "en": "Review identification and labeling of products, models and variants."
+        },
+        {
+          "id": "experience.wrong_item.r2",
+          "ru": "Проверить соответствие отбираемых товаров данным заказа.",
+          "en": "Verify picked items against order details during fulfillment."
+        },
+        {
+          "id": "experience.wrong_item.r3",
+          "ru": "Проверить контроль правильности комплектования перед отгрузкой.",
+          "en": "Review order accuracy checks before dispatch."
+        }
+      ]
+    },
+    {
+      "id": "experience.usability_difficulty",
+      "domain": "experience",
+      "labels": {
+        "ru": "Трудности использования",
+        "en": "Usability difficulty"
+      },
+      "definition": "Конкретное затруднение управления, настройки, обслуживания или предусмотренного использования работоспособного товара, связанное с конструкцией, интерфейсом или взаимодействием.",
+      "examples": [
+        "Трудно открывать исправную крышку",
+        "Кнопки неудобно расположены",
+        "Сложно разобраться в меню",
+        "Фильтр неудобно извлекать"
+      ],
+      "exclusions": [
+        "Крышка заклинила → quality.functional_failure",
+        "Не получается собрать мебель → experience.assembly_difficulty",
+        "Ручка натирает ладонь → experience.discomfort",
+        "Не нравится дизайн кнопок → opinion",
+        "Не объяснено управление в руководстве → experience.instruction_quality"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.usability_difficulty.r1",
+          "ru": "Проверить удобство основных пользовательских сценариев.",
+          "en": "Assess usability during common user scenarios."
+        },
+        {
+          "id": "experience.usability_difficulty.r2",
+          "ru": "Проверить доступность, расположение и удобство органов управления и обслуживаемых элементов.",
+          "en": "Review accessibility, placement and usability of controls and serviceable components."
+        },
+        {
+          "id": "experience.usability_difficulty.r3",
+          "ru": "Понаблюдать за использованием товара представителями целевой аудитории.",
+          "en": "Observe product use by representative target users."
+        }
+      ]
+    },
+    {
+      "id": "experience.assembly_difficulty",
+      "domain": "experience",
+      "labels": {
+        "ru": "Трудности сборки",
+        "en": "Assembly difficulty"
+      },
+      "definition": "Конкретное затруднение или невозможность предусмотренной пользователем сборки, монтажа или первоначального механического соединения компонентов.",
+      "examples": [
+        "Отверстия деталей не совпадают",
+        "Детали трудно соединить",
+        "Сборка требует чрезмерного усилия",
+        "Не удаётся установить предусмотренное крепление"
+      ],
+      "exclusions": [
+        "Не хватает винтов → experience.incomplete_package",
+        "В инструкции неправильная схема → experience.instruction_quality",
+        "После сборки сломалась ножка → quality.structural_damage",
+        "Собранный товар не включается → quality.functional_failure"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.assembly_difficulty.r1",
+          "ru": "Проверить совместимость, размеры и расположение соединяемых компонентов.",
+          "en": "Inspect fit, dimensions and alignment of assembled components."
+        },
+        {
+          "id": "experience.assembly_difficulty.r2",
+          "ru": "Проверить последовательность сборки, необходимые усилия и инструменты.",
+          "en": "Review assembly steps and required effort or tools."
+        },
+        {
+          "id": "experience.assembly_difficulty.r3",
+          "ru": "Проверить процесс контрольной сборки комплектов.",
+          "en": "Review trial assembly procedures for finished product kits."
+        }
+      ]
+    },
+    {
+      "id": "experience.delivery_delay",
+      "domain": "experience",
+      "labels": {
+        "ru": "Задержка доставки",
+        "en": "Delivery delay"
+      },
+      "definition": "Нарушение ожидаемого или заявленного срока получения либо конкретная жалоба на чрезмерно длительную доставку; без установления виновника.",
+      "examples": [
+        "Доставили на пять дней позже обещанного",
+        "Товар задержался на неделю",
+        "Заказ пришлось ждать слишком долго"
+      ],
+      "exclusions": [
+        "Доставка заняла три дня, всё устраивает → нет жалобы",
+        "Курьер невежлив → unknown",
+        "Товар потеряли без описания задержки → unknown",
+        "Товар пришёл повреждённым → experience.damaged_on_arrival"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.delivery_delay.r1",
+          "ru": "Проверить доступные сведения об обещанных и фактических сроках получения.",
+          "en": "Review available promised and actual delivery time information."
+        },
+        {
+          "id": "experience.delivery_delay.r2",
+          "ru": "Проверить подготовку товара к отгрузке и передачу в доставку, если они подконтрольны продавцу.",
+          "en": "Review dispatch preparation and carrier handover where controlled by the seller."
+        },
+        {
+          "id": "experience.delivery_delay.r3",
+          "ru": "Изучить повторяющиеся задержки с партнёрами по доставке.",
+          "en": "Review recurring delays with relevant delivery partners."
+        }
+      ]
+    },
+    {
+      "id": "experience.discomfort",
+      "domain": "experience",
+      "labels": {
+        "ru": "Физический дискомфорт",
+        "en": "Physical discomfort"
+      },
+      "definition": "Нежелательный физический дискомфорт при предусмотренном использовании, связанный по сообщению покупателя с формой, посадкой, давлением, трением, весом или эргономикой.",
+      "examples": [
+        "Обувь натирает пятки",
+        "Наушники давят на уши",
+        "После часа сидения болит спина",
+        "Лямки давят на плечи",
+        "Ткань колется при носке"
+      ],
+      "exclusions": [
+        "После контакта появилась сыпь → quality.adverse_reaction",
+        "Острый край порезал ладонь → quality.sharp_edges",
+        "Размер меньше заявленного → catalog.size_mismatch",
+        "Не нравится фасон → opinion",
+        "Сложно управлять прибором → experience.usability_difficulty"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.discomfort.r1",
+          "ru": "Проверить эргономику, геометрию и посадку при предусмотренном использовании.",
+          "en": "Assess ergonomics, geometry and fit during intended use."
+        },
+        {
+          "id": "experience.discomfort.r2",
+          "ru": "Проверить контактирующие с телом поверхности, распределение давления и нагрузки.",
+          "en": "Inspect body-contact surfaces, pressure distribution and loads."
+        },
+        {
+          "id": "experience.discomfort.r3",
+          "ru": "Оценить физический комфорт с представителями целевой аудитории.",
+          "en": "Assess physical comfort with representative target users."
+        }
+      ]
+    },
+    {
+      "id": "experience.instruction_quality",
+      "domain": "experience",
+      "labels": {
+        "ru": "Недостатки инструкции",
+        "en": "Instruction quality issues"
+      },
+      "definition": "Отсутствие необходимой инструкции, её неполнота, непонятность, ошибочность или недоступность, затрудняющая предусмотренную сборку, настройку, использование или обслуживание; включая электронные руководства.",
+      "examples": [
+        "Инструкция по сборке отсутствует",
+        "На схеме перепутаны номера деталей",
+        "Не объяснена настройка",
+        "Инструкция непонятна из-за языка",
+        "QR-код на руководство не работает"
+      ],
+      "exclusions": [
+        "Нет кабеля → experience.incomplete_package",
+        "В карточке не указаны размеры → catalog.missing_information",
+        "Инструкция понятна, но детали не стыкуются → experience.assembly_difficulty",
+        "Управление неудобно даже после изучения инструкции → experience.usability_difficulty"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "experience.instruction_quality.r1",
+          "ru": "Проверить наличие, полноту и доступность сопровождающей документации.",
+          "en": "Verify availability, completeness and accessibility of product documentation."
+        },
+        {
+          "id": "experience.instruction_quality.r2",
+          "ru": "Проверить точность инструкций, схем, последовательности действий и переводов.",
+          "en": "Review accuracy of instructions, diagrams, procedural steps and translations."
+        },
+        {
+          "id": "experience.instruction_quality.r3",
+          "ru": "Проверить понятность документации на практических сценариях.",
+          "en": "Assess documentation clarity through practical user scenarios."
+        }
+      ]
+    },
+    {
+      "id": "experience.expired_product",
+      "domain": "experience",
+      "labels": {
+        "ru": "Товар с истёкшим сроком годности",
+        "en": "Expired product"
+      },
+      "definition": "Получен товар, срок годности или предусмотренный срок допустимого использования которого уже истёк при получении.",
+      "examples": [
+        "Прислали просроченный йогурт",
+        "Срок крема закончился месяц назад, получила сегодня",
+        "Получил просроченный корм"
+      ],
+      "exclusions": [
+        "Испорчен до окончания срока → quality.spoilage",
+        "Срок истекает завтра → unknown при конкретной жалобе, либо catalog.specification_mismatch при явном обещании остаточного срока",
+        "Срок истёк при хранении у покупателя → не expired_product",
+        "Нет даты окончания на упаковке → unknown при отсутствии другого типа"
+      ],
+      "serious": true,
+      "recommendations": [
+        {
+          "id": "experience.expired_product.r1",
+          "ru": "Проверить контроль сроков годности при хранении и отборе.",
+          "en": "Review expiry date checks during storage and order picking."
+        },
+        {
+          "id": "experience.expired_product.r2",
+          "ru": "Проверить маркировку сроков и идентификацию соответствующих партий.",
+          "en": "Review expiry date labeling and relevant product batch identification."
+        },
+        {
+          "id": "experience.expired_product.r3",
+          "ru": "Проверить процессы предотвращения отгрузки просроченных товаров.",
+          "en": "Review procedures for preventing dispatch of expired products."
+        }
+      ]
+    },
+    {
+      "id": "catalog.size_mismatch",
+      "domain": "catalog",
+      "labels": {
+        "ru": "Несоответствие размера",
+        "en": "Size mismatch"
+      },
+      "definition": "Несоответствие фактических размеров, габаритов или размерной маркировки заявленным значениям, таблице либо принятому значению размера.",
+      "examples": [
+        "Куртка маломерит",
+        "Брюки большемерят",
+        "Стол длиной 100 вместо заявленных 120 см",
+        "Размеры не соответствуют таблице"
+      ],
+      "exclusions": [
+        "Заказал 48, прислали 46 → experience.wrong_item",
+        "После стирки футболка села → quality.material_degradation",
+        "Обувь натирает пятку → experience.discomfort",
+        "Не подошёл размер без указания несоответствия → opinion",
+        "Чехол не подходит к заявленной модели → catalog.compatibility_mismatch"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "catalog.size_mismatch.r1",
+          "ru": "Проверить фактические размеры и допустимые отклонения.",
+          "en": "Verify actual dimensions and acceptable tolerances."
+        },
+        {
+          "id": "catalog.size_mismatch.r2",
+          "ru": "Сопоставить измерения с размерной маркировкой и таблицами в карточке.",
+          "en": "Compare measurements with size labels and published size charts."
+        },
+        {
+          "id": "catalog.size_mismatch.r3",
+          "ru": "Проверить стабильность размеров между экземплярами и партиями.",
+          "en": "Assess dimensional consistency across units and batches."
+        }
+      ]
+    },
+    {
+      "id": "catalog.appearance_mismatch",
+      "domain": "catalog",
+      "labels": {
+        "ru": "Несоответствие внешнего вида",
+        "en": "Appearance mismatch"
+      },
+      "definition": "Несоответствие визуальных характеристик полученного товара заявленному внешнему виду, фотографиям или визуальному описанию.",
+      "examples": [
+        "Цвет отличается от фото",
+        "Рисунок отличается от карточки",
+        "На фото матовая поверхность, фактически глянцевая",
+        "Декор не такой, как на фото"
+      ],
+      "exclusions": [
+        "Заказал чёрный, прислали белый вариант → experience.wrong_item",
+        "Цвет выгорел через месяц → quality.color_degradation",
+        "Краска нанесена неравномерно → quality.surface_defect",
+        "Не нравится оттенок → opinion"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "catalog.appearance_mismatch.r1",
+          "ru": "Сопоставить внешний вид изделий с фото и описанием товара.",
+          "en": "Compare actual product appearance with published images and descriptions."
+        },
+        {
+          "id": "catalog.appearance_mismatch.r2",
+          "ru": "Проверить точность передачи цвета, формы и декоративных характеристик на изображениях.",
+          "en": "Review accuracy of color, shape and decorative details in product images."
+        },
+        {
+          "id": "catalog.appearance_mismatch.r3",
+          "ru": "Проверить соответствие изображений актуальным вариантам.",
+          "en": "Verify that images correspond to current product variants."
+        }
+      ]
+    },
+    {
+      "id": "catalog.material_mismatch",
+      "domain": "catalog",
+      "labels": {
+        "ru": "Несоответствие материала или состава",
+        "en": "Material or composition mismatch"
+      },
+      "definition": "Сообщённое несоответствие фактического материала, состава или ингредиентов заявленной информации.",
+      "examples": [
+        "Вместо натуральной кожи кожзам",
+        "Заявлен хлопок, на этикетке полиэстер",
+        "В описании сталь, на упаковке алюминий",
+        "Заявлено отсутствие отдушек, они указаны в составе"
+      ],
+      "exclusions": [
+        "Материал разрушается → quality.material_degradation",
+        "Ткань колется → experience.discomfort",
+        "Не нравится синтетика → opinion",
+        "После крема сыпь → quality.adverse_reaction",
+        "Кажется, ткань не хлопок без указания или подразумеваемого заявления → не предполагать mismatch"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "catalog.material_mismatch.r1",
+          "ru": "Проверить сведения о материалах, составе и компонентах.",
+          "en": "Verify product material, ingredient and component information."
+        },
+        {
+          "id": "catalog.material_mismatch.r2",
+          "ru": "Сопоставить маркировку, документацию поставщиков и заявленную информацию.",
+          "en": "Compare labeling and supplier documentation with published information."
+        },
+        {
+          "id": "catalog.material_mismatch.r3",
+          "ru": "При необходимости организовать квалифицированную проверку фактического состава.",
+          "en": "Arrange qualified verification of actual composition where appropriate."
+        }
+      ]
+    },
+    {
+      "id": "catalog.specification_mismatch",
+      "domain": "catalog",
+      "labels": {
+        "ru": "Несоответствие заявленным характеристикам",
+        "en": "Specification mismatch"
+      },
+      "definition": "Сообщённое несоответствие фактических характеристик, свойств, предусмотренных возможностей или параметров заявленной информации, если оно не покрывается более специфичным типом.",
+      "examples": [
+        "На корпусе 1200 Вт вместо заявленных 2000",
+        "На маркировке ёмкость 3000 вместо 5000 мА·ч",
+        "Масса 400 вместо 500 г",
+        "Обещан таймер, но в модели его вообще нет",
+        "Обещан остаточный срок годности год, получено три месяца"
+      ],
+      "exclusions": [
+        "Длина стола меньше заявленной → catalog.size_mismatch",
+        "Таймер предусмотрен, но не работает → quality.functional_failure",
+        "Наушники работают два часа вместо восьми → quality.battery_runtime",
+        "Пять тарелок вместо шести → experience.incomplete_package",
+        "Товар не стоит своих денег → opinion"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "catalog.specification_mismatch.r1",
+          "ru": "Сопоставить фактические характеристики и возможности с опубликованными сведениями.",
+          "en": "Compare actual product specifications and capabilities with published information."
+        },
+        {
+          "id": "catalog.specification_mismatch.r2",
+          "ru": "Проверить точность технической документации и характеристик в карточке.",
+          "en": "Review accuracy of technical documentation and published specifications."
+        },
+        {
+          "id": "catalog.specification_mismatch.r3",
+          "ru": "Проверить соответствие характеристик актуальным моделям и вариантам.",
+          "en": "Verify that published specifications correspond to current models and variants."
+        }
+      ]
+    },
+    {
+      "id": "catalog.compatibility_mismatch",
+      "domain": "catalog",
+      "labels": {
+        "ru": "Несоответствие заявленной совместимости",
+        "en": "Compatibility mismatch"
+      },
+      "definition": "Сообщённая несовместимость с другим товаром, устройством, системой, стандартом или компонентом, совместимость с которым заявлена либо подразумевается назначением для конкретной модели или стандарта. Требуется явное указание на несовместимость либо описанное различие работы с целевым и другими устройствами; одного отказа функции с целевым устройством недостаточно. Проверка на нескольких устройствах не обязательна.",
+      "examples": [
+        "Чехол заявлен для телефона, но не подходит",
+        "Принтер сообщает о несовместимости картриджа, заявленного совместимым",
+        "Насадка не подходит к указанной модели инструмента",
+        "Адаптер не поддерживает заявленный стандарт",
+        "Работает с другими телефонами, но не с заявленной моделью",
+        "Адаптер несовместим с заявленным стандартом"
+      ],
+      "exclusions": [
+        "Детали одного комплекта не стыкуются → experience.assembly_difficulty",
+        "Прислали чехол другой модели → experience.wrong_item",
+        "Фактические размеры не совпадают с заявленными → catalog.size_mismatch",
+        "Зарядка перестала работать со всеми устройствами → quality.functional_failure",
+        "Хотелось бы поддержку ещё одной модели → opinion",
+        "Адаптер вообще не работает → quality.functional_failure",
+        "Подключил к своему телефону этой модели, но зарядка не идёт; нет иных сведений → quality.functional_failure; не предполагать несовместимость"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "catalog.compatibility_mismatch.r1",
+          "ru": "Проверить фактическую совместимость с заявленными моделями, системами и стандартами.",
+          "en": "Verify actual compatibility with advertised models, systems and standards."
+        },
+        {
+          "id": "catalog.compatibility_mismatch.r2",
+          "ru": "Проверить точность перечня совместимых устройств и ограничений.",
+          "en": "Review accuracy of supported device lists and compatibility limitations."
+        },
+        {
+          "id": "catalog.compatibility_mismatch.r3",
+          "ru": "Проверить соответствие маркировки и информации актуальным вариантам.",
+          "en": "Verify compatibility labeling and information against current variants."
+        }
+      ]
+    },
+    {
+      "id": "catalog.missing_information",
+      "domain": "catalog",
+      "labels": {
+        "ru": "Недостаточная информация о товаре",
+        "en": "Missing product information"
+      },
+      "definition": "Отсутствие или недостаточность существенной информации в карточке товара, необходимой для выбора, понимания характеристик, ограничений или условий использования.",
+      "examples": [
+        "В карточке не указаны размеры",
+        "Не указан состав ткани",
+        "Не написано, какие батарейки нужны",
+        "Нет перечня совместимых моделей",
+        "Не указано, что требуется сборка"
+      ],
+      "exclusions": [
+        "В комплекте нет руководства → experience.instruction_quality",
+        "В карточке неправильные размеры → catalog.size_mismatch",
+        "Не хватает заявленных деталей → experience.incomplete_package",
+        "Какая длина кабеля? → вопрос, не жалоба",
+        "Хотелось бы больше фотографий без конкретного пробела → opinion"
+      ],
+      "serious": false,
+      "recommendations": [
+        {
+          "id": "catalog.missing_information.r1",
+          "ru": "Проверить полноту характеристик и описания с учётом информации для выбора.",
+          "en": "Review description and specification completeness against information needed for purchasing decisions."
+        },
+        {
+          "id": "catalog.missing_information.r2",
+          "ru": "Проверить наличие сведений о комплектации, ограничениях, совместимости и условиях использования, где применимо.",
+          "en": "Verify availability of package contents, limitations, compatibility and usage information where applicable."
+        },
+        {
+          "id": "catalog.missing_information.r3",
+          "ru": "Изучить повторяющиеся информационные пробелы, отмеченные покупателями.",
+          "en": "Review recurring information gaps reported by customers."
+        }
+      ]
+    }
+  ],
+  "safetyKinds": [
+    {
+      "id": "fire_thermal",
+      "labels": {
+        "ru": "Пожарная и термическая опасность",
+        "en": "Fire and thermal hazard"
+      },
+      "definition": "Возгорание, дым, опасный перегрев, термическое повреждение, ожог или иное конкретное проявление пожарной/термической опасности.",
+      "examples": [
+        "Из ноутбука пошёл дым",
+        "Аккумулятор сильно вздулся",
+        "Запах горелой проводки после включения"
+      ],
+      "exclusions": [
+        "Телефон ощутимо тёплый при зарядке",
+        "Утюг горячий при глажке",
+        "Этот фен просто огонь, рекомендую"
+      ]
+    },
+    {
+      "id": "electrical",
+      "labels": {
+        "ru": "Электрическая опасность",
+        "en": "Electrical hazard"
+      },
+      "definition": "Поражение током либо конкретное опасное электрическое явление или состояние электрических компонентов.",
+      "examples": [
+        "Корпус стиральной машины бьёт током",
+        "Оголены токоведущие жилы",
+        "Вилка сильно искрит во время работы"
+      ],
+      "exclusions": [
+        "Прибор не включается",
+        "Одежда электризуется",
+        "Боялся удара током, но его не было"
+      ]
+    },
+    {
+      "id": "mechanical_injury",
+      "labels": {
+        "ru": "Механическая травма",
+        "en": "Mechanical injury hazard"
+      },
+      "definition": "Физическая травма или конкретная угроза травмы вследствие механического воздействия, разрушения, острых деталей или потери устойчивости. Не дублировать более специфичный механизм, например удушье или опасное загрязнение; отдельно сообщённая механическая травма остаётся самостоятельным сигналом.",
+      "examples": [
+        "Острый край порезал руку",
+        "Из детской игрушки торчит острая проволока",
+        "Крепление детского кресла расстегнулось в поездке",
+        "В хлебе оказался кусок стекла, которым я порезал губу → mechanical_injury дополнительно к hazardous_contamination"
+      ],
+      "exclusions": [
+        "Обычная царапина на корпусе",
+        "Рюкзак натирает плечи",
+        "Нож хорошо заточен",
+        "Деталь игрушки отломилась, ребёнок чуть не подавился → только choking_suffocation",
+        "Стекло в хлебе без отдельной травмы или иной самостоятельной механической угрозы → только hazardous_contamination"
+      ]
+    },
+    {
+      "id": "adverse_reaction",
+      "labels": {
+        "ru": "Опасная реакция организма",
+        "en": "Hazardous adverse reaction"
+      },
+      "definition": "Потенциально опасная физиологическая реакция, выраженные симптомы или значимое ухудшение состояния, связанное в сообщении с товаром.",
+      "examples": [
+        "После крема отекло лицо и стало трудно дышать",
+        "Покупатель сообщает об отравлении",
+        "После средства потерял сознание"
+      ],
+      "exclusions": [
+        "Лёгкое раздражение без иных признаков",
+        "Небольшая головная боль без иных признаков",
+        "Боялась аллергии, реакции не было"
+      ]
+    },
+    {
+      "id": "hazardous_contamination",
+      "labels": {
+        "ru": "Опасное загрязнение",
+        "en": "Hazardous contamination"
+      },
+      "definition": "Загрязнение, постороннее включение или признаки порчи, указывающие с учётом назначения товара на конкретную возможную угрозу. Не дублировать опасное включение общим механическим видом; отдельно сообщённая самостоятельная травма допускает дополнительный сигнал mechanical_injury.",
+      "examples": [
+        "Стекло в хлебе",
+        "Металлические включения в детском питании",
+        "Хлеб покрыт неожиданной плесенью",
+        "В хлебе оказался кусок стекла, которым я порезал губу → hazardous_contamination и отдельный mechanical_injury"
+      ],
+      "exclusions": [
+        "Пыль на телевизоре",
+        "Грязное пятно на куртке",
+        "Предусмотренная сортом сыра плесень",
+        "Запах пластика без иных признаков угрозы"
+      ]
+    },
+    {
+      "id": "choking_suffocation",
+      "labels": {
+        "ru": "Удушье и нарушение дыхания вследствие механического воздействия",
+        "en": "Choking and suffocation hazard"
+      },
+      "definition": "Удушье, перекрытие дыхательных путей или конкретная угроза из-за проглатывания, вдыхания, попадания компонентов в дыхательные пути, механического сдавливания. Для одного механизма удушья выбирать этот специфичный вид, не дублировать mechanical_injury; отдельная механическая травма может образовать дополнительный сигнал.",
+      "examples": [
+        "Ребёнок чуть не подавился колесом игрушки",
+        "Лента затянулась вокруг шеи ребёнка",
+        "Оторвавшаяся деталь прорезывателя попала ребёнку в рот",
+        "Деталь игрушки отломилась, ребёнок чуть не подавился → только choking_suffocation"
+      ],
+      "exclusions": [
+        "Отёк горла после крема → adverse_reaction",
+        "Мелкие детали по возрасту без сообщения об угрозе"
+      ]
+    },
+    {
+      "id": "other_hazard",
+      "labels": {
+        "ru": "Иная конкретная опасность",
+        "en": "Other hazard"
+      },
+      "definition": "Конкретная возможная угроза здоровью или безопасности, не соответствующая другим видам safety.",
+      "examples": [
+        "Утечка горючего газа без возгорания",
+        "Попадание агрессивной жидкости на человека из-за протечки, если не подходит другой вид"
+      ],
+      "exclusions": [
+        "Товар кажется опасным без пояснений",
+        "Из прибора пошёл дым → fire_thermal"
+      ]
+    }
+  ],
+  "unknownRecommendation": {
+    "ru": "Изучить исходные доказательства и уточнить характер сообщённой проблемы.",
+    "en": "Review the original evidence and clarify the nature of the reported issue."
+  },
+  "safetyRecommendations": [
+    {
+      "ru": "Приоритетно изучить исходное сообщение покупателя и обстоятельства описанной возможной опасности.",
+      "en": "Prioritize reviewing the original customer report and the circumstances of the reported potential hazard."
+    },
+    {
+      "ru": "Организовать квалифицированную проверку безопасности товара и связанных с сообщением компонентов или процессов.",
+      "en": "Arrange a qualified safety assessment of the product and relevant components or processes."
+    },
+    {
+      "ru": "Рассмотреть соответствующие меры предосторожности до получения результатов проверки.",
+      "en": "Consider appropriate precautionary measures pending assessment results."
+    }
+  ]
+}
